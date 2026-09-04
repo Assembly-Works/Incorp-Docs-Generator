@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assembly Works — Incorporation Intake</title>
+<style>
+  :root{
+    --navy:#1f3355; --navy2:#2c4a7a; --grey:#5b6472; --line:#e2e6ec;
+    --bg:#f4f6f9; --ok:#1f7a4d; --warn:#9a3412; --warnbg:#fdf3ec; --okbg:#eef7f1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:#1c2330;font-size:14px;line-height:1.5}
+  header{background:var(--navy);color:#fff;padding:18px 28px}
+  header h1{margin:0;font-size:18px;letter-spacing:.5px}
+  header p{margin:4px 0 0;font-size:12px;opacity:.8}
+  .wrap{max-width:1000px;margin:24px auto;padding:0 20px 80px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin-bottom:20px;
+    box-shadow:0 1px 2px rgba(20,30,50,.04)}
+  .card h2{margin:0 0 4px;font-size:15px;color:var(--navy)}
+  .card .hint{margin:0 0 16px;color:var(--grey);font-size:12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+  .grid.three{grid-template-columns:1fr 1fr 1fr}
+  .full{grid-column:1/-1}
+  label{display:block;font-weight:600;font-size:12px;margin-bottom:4px;color:#3a4152}
+  input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;
+    font-size:13px;font-family:inherit;background:#fff}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--navy2);box-shadow:0 0 0 3px rgba(44,74,122,.12)}
+  .sub{margin-top:6px;font-size:11px;color:var(--grey)}
+  .repeat{border:1px solid var(--line);border-radius:9px;padding:16px;margin-bottom:12px;background:#fbfcfe;position:relative}
+  .repeat .rm{position:absolute;top:10px;right:10px;background:#fbe9e9;color:#9a1c1c;border:none;border-radius:6px;
+    padding:4px 9px;cursor:pointer;font-size:11px;font-weight:600}
+  .addbtn{background:#eef2f8;color:var(--navy);border:1px dashed var(--navy2);border-radius:7px;padding:8px 14px;
+    cursor:pointer;font-weight:600;font-size:12px}
+  .row-title{font-weight:700;color:var(--navy);font-size:12px;margin-bottom:10px}
+  .banner{padding:11px 14px;border-radius:8px;font-size:12.5px;font-weight:600;margin-bottom:16px;display:none}
+  .banner.ok{background:var(--okbg);color:var(--ok);display:block}
+  .banner.warn{background:var(--warnbg);color:var(--warn);display:block}
+  .toggle{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .toggle input{width:auto}
+  .actions{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);
+    padding:12px 28px;display:flex;gap:12px;align-items:center;justify-content:flex-end;z-index:20}
+  .actions .meta{margin-right:auto;font-size:12px;color:var(--grey)}
+  button.primary{background:var(--navy);color:#fff;border:none;border-radius:8px;padding:11px 22px;
+    font-weight:700;cursor:pointer;font-size:13px}
+  button.ghost{background:#fff;border:1px solid var(--line);border-radius:8px;padding:11px 18px;cursor:pointer;font-weight:600}
+  dialog{border:none;border-radius:12px;padding:0;max-width:760px;width:92%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  dialog header{border-radius:0}
+  .dlg-body{padding:20px 24px}
+  textarea#jsonout{width:100%;height:320px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;white-space:pre}
+  .pill{display:inline-block;background:#eef2f8;color:var(--navy);border-radius:20px;padding:2px 10px;font-size:11px;font-weight:600}
+  .fye-preview{font-weight:700;color:var(--navy)}
+</style>
+</head>
+<body>
+<header>
+  <h1>ASSEMBLY WORKS — Incorporation Intake</h1>
+  <p>Fill in the officers once. The reference number is assigned automatically when documents are generated.</p>
+</header>
+
+<div class="wrap">
+  <div id="ruleBanner" class="banner"></div>
+
+  <!-- COMPANY -->
+  <div class="card">
+    <h2>1 · Company</h2>
+    <p class="hint">The new Singapore private limited company being incorporated.</p>
+    <div class="grid">
+      <div class="full"><label>Company name *</label><input id="company_name" placeholder="ACME PTE. LTD." oninput="up()"></div>
+      <div><label>UEN (leave blank at incorporation)</label><input id="uen" oninput="up()"></div>
+      <div><label>Incorporation date <span style="font-weight:400;color:var(--grey)">(leave blank — assigned by ACRA)</span></label><input type="date" id="reg_date" oninput="up()"></div>
+      <div class="full"><label>Registered office address *</label><input id="reg_office" value="133 NEW BRIDGE ROAD, #23-09 CHINATOWN POINT, SINGAPORE 059413" oninput="up()"></div>
+      <div><label>Primary SSIC code *</label><input id="ssic1" placeholder="70201" oninput="up()"></div>
+      <div><label>Primary SSIC description *</label><input id="ssic1d" placeholder="MANAGEMENT CONSULTANCY SERVICES" oninput="up()"></div>
+      <div><label>Secondary SSIC code</label><input id="ssic2" oninput="up()"></div>
+      <div><label>Secondary SSIC description</label><input id="ssic2d" oninput="up()"></div>
+      <div><label>Paid-up capital currency</label><input id="cur" value="SGD" oninput="up()"></div>
+      <div><label>Total number of shares</label><input id="shares_total" value="1" oninput="up()"></div>
+      <div><label>Paid-up capital amount</label><input id="amt" value="1.00" oninput="up()"></div>
+      <div class="sub" style="display:flex;align-items:flex-end">Paid-up amount is independent of the share count.</div>
+      <div class="full sub">First financial year end (auto, AW rule): <span id="fye" class="fye-preview">—</span></div>
+    </div>
+  </div>
+
+  <!-- SECRETARY -->
+  <div class="card">
+    <h2>2 · Company secretary</h2>
+    <p class="hint">Every Pte Ltd needs a secretary. Defaults to the firm's appointee.</p>
+    <div class="grid">
+      <div><label>Secretary *</label>
+        <select id="secretary" oninput="up()">
+          <option>LOO YUN HAW, JONATHAN</option>
+          <option>YEO SHINING</option>
+        </select></div>
+    </div>
+  </div>
+
+  <!-- DIRECTORS -->
+  <div class="card">
+    <h2>3 · Directors</h2>
+    <p class="hint">At least one director with a Singapore NRIC or FIN is required. If none, switch on Nominee Director below.</p>
+    <div id="directors"></div>
+    <button class="addbtn" onclick="addDirector()">+ Add director</button>
+  </div>
+
+  <!-- SHAREHOLDERS -->
+  <div class="card">
+    <h2>4 · Shareholders</h2>
+    <p class="hint">One share certificate is generated per shareholder, with a running certificate number.</p>
+    <div id="shareholders"></div>
+    <button class="addbtn" onclick="addShareholder()">+ Add shareholder</button>
+  </div>
+
+  <!-- CONTROLLERS -->
+  <div class="card">
+    <h2>5 · Registrable controllers (RORC)</h2>
+    <p class="hint">Anyone holding more than 25% of shares or voting rights, or with significant control. One or more.</p>
+    <div id="controllers"></div>
+    <button class="addbtn" onclick="addController()">+ Add controller</button>
+  </div>
+
+  <!-- NOMINEE DIRECTOR -->
+  <div class="card">
+    <h2>6 · Nominee director (if applicable)</h2>
+    <div class="toggle"><input type="checkbox" id="nd_on" onchange="toggleND();up()"><label for="nd_on" style="margin:0">Provide Nominee Director service</label></div>
+    <div id="nd_fields" class="grid" style="display:none">
+      <div><label>Nominee director name</label><input id="nd_name" value="LOO YUN HAW, JONATHAN" oninput="up()"></div>
+      <div><label>Nominee director NRIC</label><input id="nd_id" value="S8809748C" oninput="up()"></div>
+      <div class="full"><label>Nominee director address</label><input id="nd_addr" value="133 NEW BRIDGE ROAD, #23-09 CHINATOWN POINT, SINGAPORE 059413" oninput="up()"></div>
+      <div><label>Nominator (appointing party) name</label><input id="nd_nom" oninput="up()"></div>
+      <div><label>Nominator nationality / jurisdiction</label><input id="nd_nat" oninput="up()"></div>
+      <div class="full"><label>Nominator address</label><input id="nd_nomaddr" oninput="up()"></div>
+    </div>
+  </div>
+
+  <!-- NOMINEE SHAREHOLDER -->
+  <div class="card">
+    <h2>7 · Nominee shareholder (if applicable)</h2>
+    <div class="toggle"><input type="checkbox" id="ns_on" onchange="toggleNS();up()"><label for="ns_on" style="margin:0">There is a nominee shareholder</label></div>
+    <div id="ns_fields" class="grid" style="display:none">
+      <div><label>Nominee shareholder name</label><input id="ns_name" oninput="up()"></div>
+      <div><label>ID / UEN no.</label><input id="ns_id" oninput="up()"></div>
+      <div><label>No. of shares held</label><input id="ns_shares" oninput="up()"></div>
+      <div><label>Class</label><input id="ns_class" value="ORDINARY" oninput="up()"></div>
+      <div><label>Nominator name</label><input id="ns_nom" oninput="up()"></div>
+      <div class="full"><label>Nominator address</label><input id="ns_nomaddr" oninput="up()"></div>
+    </div>
+  </div>
+</div>
+
+<div class="actions">
+  <span class="meta">Ref no. <span class="pill">auto-assigned on generate</span></span>
+  <button class="ghost" onclick="loadSample()">Load sample</button>
+  <button class="primary" onclick="generate()">Generate intake JSON ▸</button>
+</div>
+
+<dialog id="dlg">
+  <header><h1>Intake JSON ready</h1><p>Download or copy, then tell Claude: “generate the incorporation pack from this”.</p></header>
+  <div class="dlg-body">
+    <textarea id="jsonout" readonly></textarea>
+    <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end">
+      <button class="ghost" onclick="document.getElementById('dlg').close()">Close</button>
+      <button class="ghost" onclick="copyJSON()">Copy</button>
+      <button class="primary" onclick="downloadJSON()">Download .json</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const ID_TYPES = ["NRIC","FIN","PASSPORT","UEN","COMPANY"];
+function idTypeOptions(sel){return ID_TYPES.map(t=>`<option ${t===sel?'selected':''}>${t}</option>`).join('')}
+function el(id){return document.getElementById(id)}
+
+function detectIdType(v){
+  v=(v||'').trim().toUpperCase();
+  if(/^[ST]\d{7}[A-Z]$/.test(v))return"NRIC";
+  if(/^[FGM]\d{7}[A-Z]$/.test(v))return"FIN";
+  if(/^\d{8,10}[A-Z]$/.test(v)||/^T\d{2}[A-Z]{2}\d{4}[A-Z]$/.test(v))return"UEN";
+  if(/^[A-Z]{1,2}\d{6,9}$/.test(v))return"PASSPORT";
+  return null;
+}
+
+/* ---------- repeating: directors ---------- */
+function addDirector(d={}){
+  const wrap=el('directors');const i=Date.now()+Math.random();
+  const div=document.createElement('div');div.className='repeat';div.dataset.kind='dir';
+  div.innerHTML=`
+    <button class="rm" onclick="this.parentNode.remove();up()">remove</button>
+    <div class="row-title">Director</div>
+    <div class="grid">
+      <div><label>Full name</label><input class="d_name" value="${d.name||''}" oninput="up()"></div>
+      <div class="grid three" style="gap:8px">
+        <div><label>ID type</label><select class="d_idtype">${idTypeOptions(d.id_type)}</select></div>
+        <div style="grid-column:span 2"><label>ID / passport no.</label><input class="d_idno" value="${d.id_no||''}" oninput="autoType(this,'d_idtype');up()"></div>
+      </div>
+      <div><label>Nationality</label><input class="d_nat" value="${d.nationality||''}" oninput="up()"></div>
+      <div><label>Residential address</label><input class="d_addr" value="${d.address||''}" oninput="up()"></div>
+    </div>`;
+  wrap.appendChild(div);
+  div.querySelector('.d_idtype').addEventListener('change',up);
+}
+/* ---------- repeating: shareholders ---------- */
+function addShareholder(s={}){
+  const wrap=el('shareholders');
+  const div=document.createElement('div');div.className='repeat';div.dataset.kind='sh';
+  div.innerHTML=`
+    <button class="rm" onclick="this.parentNode.remove();up()">remove</button>
+    <div class="row-title">Shareholder</div>
+    <div class="grid">
+      <div><label>Full name / entity</label><input class="s_name" value="${s.name||''}" oninput="up()"></div>
+      <div class="grid three" style="gap:8px">
+        <div><label>ID type</label><select class="s_idtype">${idTypeOptions(s.id_type)}</select></div>
+        <div style="grid-column:span 2"><label>ID / UEN no.</label><input class="s_idno" value="${s.id_no||''}" oninput="autoType(this,'s_idtype');up()"></div>
+      </div>
+      <div><label>No. of shares</label><input class="s_shares" value="${s.shares||''}" oninput="up()"></div>
+      <div><label>Class</label><input class="s_class" value="${s.class||'ORDINARY'}" oninput="up()"></div>
+      <div class="full"><label>Address</label><input class="s_addr" value="${s.address||''}" oninput="up()"></div>
+    </div>`;
+  wrap.appendChild(div);
+  div.querySelector('.s_idtype').addEventListener('change',up);
+}
+/* ---------- repeating: controllers ---------- */
+function addController(c={}){
+  const wrap=el('controllers');
+  const div=document.createElement('div');div.className='repeat';div.dataset.kind='ctrl';
+  div.innerHTML=`
+    <button class="rm" onclick="this.parentNode.remove();up()">remove</button>
+    <div class="row-title">Registrable controller</div>
+    <div class="grid">
+      <div><label>Type</label><select class="c_type"><option ${c.type!=='Corporate'?'selected':''}>Individual</option><option ${c.type==='Corporate'?'selected':''}>Corporate</option></select></div>
+      <div><label>Full name / entity name</label><input class="c_name" value="${c.name||''}" oninput="up()"></div>
+      <div class="grid three" style="gap:8px">
+        <div><label>ID type</label><select class="c_idtype">${idTypeOptions(c.id_type)}</select></div>
+        <div style="grid-column:span 2"><label>ID / UEN no.</label><input class="c_idno" value="${c.id_no||''}" oninput="autoType(this,'c_idtype');up()"></div>
+      </div>
+      <div><label>Nationality / jurisdiction</label><input class="c_nat" value="${c.nationality||''}" oninput="up()"></div>
+      <div><label>Date of birth (individuals)</label><input class="c_dob" value="${c.dob||''}" placeholder="12 March 1985" oninput="up()"></div>
+      <div class="full"><label>Address (residential / registered office)</label><input class="c_addr" value="${c.address||''}" oninput="up()"></div>
+    </div>`;
+  wrap.appendChild(div);
+  div.querySelectorAll('select').forEach(s=>s.addEventListener('change',up));
+}
+function autoType(input,cls){
+  const t=detectIdType(input.value);
+  if(t){const sel=input.closest('.repeat').querySelector('.'+cls);if(sel)sel.value=t;}
+}
+
+function toggleND(){el('nd_fields').style.display=el('nd_on').checked?'grid':'none'}
+function toggleNS(){el('ns_fields').style.display=el('ns_on').checked?'grid':'none'}
+
+/* ---------- FYE (AW rule) ---------- */
+function computeFYE(iso){
+  if(!iso)return null;
+  const d=new Date(iso);if(isNaN(d))return null;
+  let m=d.getMonth();         // 0-based; prior month index = m-1 -> getMonth()-1, but month already -1 conceptually
+  let y=d.getFullYear()+1;
+  let pm=d.getMonth()-1;       // previous month, 0-based
+  if(pm<0){pm=11;y=d.getFullYear();}
+  const last=new Date(y,pm+1,0);
+  const months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  return {full:`${last.getDate()} ${months[pm]} ${y}`, ddmmm:`${last.getDate()} ${months[pm]}`};
+}
+
+/* ---------- collect + live update ---------- */
+function collect(){
+  const dirs=[...document.querySelectorAll('[data-kind=dir]')].map(r=>({
+    name:r.querySelector('.d_name').value.trim(),
+    id_type:r.querySelector('.d_idtype').value,
+    id_no:r.querySelector('.d_idno').value.trim(),
+    nationality:r.querySelector('.d_nat').value.trim(),
+    address:r.querySelector('.d_addr').value.trim()
+  })).filter(d=>d.name);
+  const shs=[...document.querySelectorAll('[data-kind=sh]')].map(r=>({
+    name:r.querySelector('.s_name').value.trim(),
+    id_type:r.querySelector('.s_idtype').value,
+    id_no:r.querySelector('.s_idno').value.trim(),
+    shares:Number(r.querySelector('.s_shares').value)||0,
+    class:r.querySelector('.s_class').value.trim()||'ORDINARY',
+    address:r.querySelector('.s_addr').value.trim()
+  })).filter(s=>s.name);
+  const ctrls=[...document.querySelectorAll('[data-kind=ctrl]')].map(r=>({
+    type:r.querySelector('.c_type').value,
+    name:r.querySelector('.c_name').value.trim(),
+    id_type:r.querySelector('.c_idtype').value,
+    id_no:r.querySelector('.c_idno').value.trim(),
+    nationality:r.querySelector('.c_nat').value.trim(),
+    dob:r.querySelector('.c_dob').value.trim(),
+    address:r.querySelector('.c_addr').value.trim()
+  })).filter(c=>c.name);
+  const fye=computeFYE(el('reg_date').value);
+  const data={
+    company:{
+      name:el('company_name').value.trim(),
+      uen:el('uen').value.trim(),
+      reg_date:el('reg_date').value,
+      registered_office:el('reg_office').value.trim(),
+      ssic_primary:el('ssic1').value.trim(),
+      ssic_primary_desc:el('ssic1d').value.trim(),
+      ssic_secondary:el('ssic2').value.trim(),
+      ssic_secondary_desc:el('ssic2d').value.trim(),
+      paid_up_currency:el('cur').value.trim()||'SGD',
+      total_shares:el('shares_total').value.trim(),
+      paid_up_amount:el('amt').value.trim(),
+      fye_first:fye?fye.full:'',
+      fye_ddmmm:fye?fye.ddmmm:''
+    },
+    secretary:{name:el('secretary').value},
+    directors:dirs,
+    shareholders:shs,
+    controllers:ctrls,
+    nominee_director:el('nd_on').checked?{
+      required:true,name:el('nd_name').value.trim(),id_no:el('nd_id').value.trim(),
+      address:el('nd_addr').value.trim(),nominator:el('nd_nom').value.trim(),
+      nominator_nationality:el('nd_nat').value.trim(),nominator_address:el('nd_nomaddr').value.trim()
+    }:{},
+    nominee_shareholder:el('ns_on').checked?{
+      name:el('ns_name').value.trim(),id_no:el('ns_id').value.trim(),
+      shares:Number(el('ns_shares').value)||'',class:el('ns_class').value.trim()||'ORDINARY',
+      nominator:el('ns_nom').value.trim(),nominator_address:el('ns_nomaddr').value.trim()
+    }:{}
+  };
+  return data;
+}
+function up(){
+  const fye=computeFYE(el('reg_date').value);
+  el('fye').textContent=fye?fye.full:'pending — computed once incorporation date is confirmed';
+  // local-director rule
+  const dirs=[...document.querySelectorAll('[data-kind=dir]')];
+  const hasLocal=dirs.some(r=>['NRIC','FIN'].includes(r.querySelector('.d_idtype').value) && r.querySelector('.d_idno').value.trim());
+  const nd=el('nd_on').checked;
+  const b=el('ruleBanner');
+  if(hasLocal){b.className='banner ok';b.textContent='✓ Local-director requirement met (a director holds an NRIC/FIN).';}
+  else if(nd){b.className='banner ok';b.textContent='✓ Local-director requirement met via Nominee Director service.';}
+  else{b.className='banner warn';b.textContent='⚠ No local-resident director yet. Add a director with NRIC/FIN, or switch on the Nominee Director service (section 6).';}
+}
+
+function generate(){
+  const d=collect();
+  if(!d.company.name){alert('Company name is required.');return;}
+  if(d.directors.length===0){alert('Add at least one director.');return;}
+  if(d.shareholders.length===0){alert('Add at least one shareholder.');return;}
+  el('jsonout').value=JSON.stringify(d,null,2);
+  el('dlg').showModal();
+}
+function copyJSON(){navigator.clipboard.writeText(el('jsonout').value);}
+function downloadJSON(){
+  const name=(el('company_name').value.trim()||'company').replace(/[^a-z0-9]+/gi,'_');
+  const blob=new Blob([el('jsonout').value],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`intake_${name}.json`;a.click();
+}
+
+function loadSample(){
+  el('directors').innerHTML='';el('shareholders').innerHTML='';el('controllers').innerHTML='';
+  el('company_name').value='SAMPLE VENTURES PTE. LTD.';
+  el('reg_date').value='';
+  el('reg_office').value='123 Sample Street, #01-01, Singapore 123456';
+  el('ssic1').value='85509';el('ssic1d').value='TRAINING COURSES N.E.C.';
+  el('shares_total').value='10000';el('amt').value='10000.00';
+  addDirector({name:'CHENG WENJING',id_type:'NRIC',id_no:'S1234567A',nationality:'Singaporean',address:'123 Sample Street, Singapore 123456'});
+  addDirector({name:'XU BING',id_type:'FIN',id_no:'G7654321X',nationality:'Chinese',address:'456 Example Ave, Singapore 654321'});
+  addShareholder({name:'CHENG WENJING',id_type:'NRIC',id_no:'S1234567A',shares:7000,class:'ORDINARY',address:'123 Sample Street, Singapore 123456'});
+  addShareholder({name:'XU BING',id_type:'FIN',id_no:'G7654321X',shares:3000,class:'ORDINARY',address:'456 Example Ave, Singapore 654321'});
+  addController({type:'Individual',name:'CHENG WENJING',id_type:'NRIC',id_no:'S1234567A',nationality:'Singaporean',dob:'12 March 1985',address:'123 Sample Street, Singapore 123456'});
+  up();
+}
+
+/* init */
+addDirector();addShareholder();addController();up();
+</script>
+</body>
+</html>

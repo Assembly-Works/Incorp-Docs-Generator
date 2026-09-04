@@ -1,0 +1,17 @@
+{
+  "company_name": "SAMPLE COACHING STUDIO",
+  "owner": {
+    "name": "TAN AH KOW",
+    "id_type": "NRIC",
+    "id_no": "S1234567A",
+    "nationality": "SINGAPOREAN",
+    "residential_address": "123 Sample Street, #01-01, Singapore 123456",
+    "contact_number": "+65 9123 4567",
+    "email": "sample.owner@example.com"
+  },
+  "ssic_number": "85491",
+  "ssic_description": "Corporate Training Services And Motivational Course Providers",
+  "registered_business_address": "123 Sample Street, #01-01, Singapore 123456",
+  "reg_date": "2026-07-07",
+  "letter_date": "7 July 2026"
+}

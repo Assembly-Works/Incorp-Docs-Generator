@@ -1,0 +1,6 @@
+{
+  "pack_template_dir": "../Templates/pack",
+  "sp_template_dir": "../Templates/pack-sp",
+  "sharecert_template": "../Templates/Share Certificate Template Data.docx",
+  "output_root": "../Generated"
+}

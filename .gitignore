@@ -1,0 +1,33 @@
+# --- Client output / live client data: never commit ---
+Generated/
+_to_delete/
+# Live SP intake sheet holds real client PII. A dummy-data twin,
+# "SP Incorp Data (sample).xlsx", is committed in its place.
+Templates/pack-sp/SP Incorp Data.xlsx
+
+# --- Superseded / duplicate template trees ---
+Templates 1/
+Skills Backup 2026-08-14/
+engine_backup_pre-improve 2026-07-19/
+Templates/pack/_backup*/
+Templates/pack-sp/_backup*/
+Templates 2/Archive/
+
+# --- Dated backup snapshots (history lives in git now) ---
+*(backup*
+*backup 2026-*
+Incorp_Document_Generator_v2.0.0.html
+
+# --- Packaged skill bundles: keep only the current one ---
+incorp-doc-generator (*.skill
+
+# --- Python ---
+__pycache__/
+*.pyc
+engine/counter.json
+
+# --- Office / OS noise ---
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,222 @@
+# Incorp Docs Generator
+
+The Assembly Works system for producing the signing pack for a new Singapore business — a
+Private Limited company (Pte Ltd) or a Sole Proprietorship (SP).
+
+You fill in the client's details once. The system merges them into the firm's standard Word
+templates and hands you a complete, correctly formatted set of documents ready to send for
+signature.
+
+*Last updated 20 August 2026.*
+
+---
+
+## The two ways to run it
+
+Both produce the same documents from the same templates. Pick whichever suits you.
+
+### 1. The intake form — the everyday tool
+
+Open **`Incorporation Intake Form.html`** by double-clicking it. It opens in your browser and
+runs entirely on your own machine — nothing is uploaded anywhere.
+
+Fill in the form, then press one of the two buttons at the bottom:
+
+| Button | What it does |
+|---|---|
+| **Generate to folder ▸** | Asks you to pick a folder and writes the documents straight into it. **Chrome or Edge only.** |
+| **Generate documents (zip) ▸** | Downloads everything as a single `.zip`. Works in any browser. |
+
+> **Always extract the zip before opening the documents.** Word opens files read-only when you
+> open them from inside a zip. This is the single most common "why can't I edit this?" question.
+
+### 2. Ask Claude
+
+Say something like *"generate incorp docs for ACME PTE LTD"* and Claude runs the same engine
+from the `incorp-doc-generator` skill. Useful when the details are already sitting in an email
+or a spreadsheet row and you'd rather not re-key them.
+
+---
+
+## What you fill in
+
+### Pte Ltd
+
+| Section | What's needed |
+|---|---|
+| **1 · Company** | Name (required), registered office (required), primary SSIC code + description (required), optional secondary SSIC, paid-up capital and total shares. Leave **UEN** and **incorporation date** blank — ACRA assigns those after lodgement. |
+| **2 · Company secretary** | Pick from the list. Loo Yun Haw, Jonathan and Yeo Shining have their NRIC, address and nationality on file and fill in automatically. |
+| **3 · Directors** | One row each: name, ID type, ID number, nationality, address. Add as many as you need. |
+| **4 · Shareholders** | One row each, plus number of shares. "Same as director" copies a director's details across. |
+| **5 · Registrable controllers** | **Read-only.** Worked out for you — any shareholder holding **25% or more**. Don't type these in. |
+| **6 · Nominee director** | Tick if AW is providing one. Defaults to Loo Yun Haw, Jonathan. |
+| **7 · Nominee shareholder** | Tick if there is one, and give the nominator's details. |
+
+### Sole Proprietorship
+
+Switch the entity type at the top of the form. The Pte Ltd sections disappear and you get two
+short ones instead: the **business** (name, SSIC, registered business address) and the **owner**
+(name, ID, nationality, contact details). Sole proprietorships have no directors, secretary,
+shares or resolutions, so none of that applies.
+
+---
+
+## What comes out
+
+### Pte Ltd pack
+
+| # | Document | When |
+|---|---|---|
+| 01 | Engagement Letter | Always |
+| 02 | Form 45 — Consent to act as Director | One per director (`02a`, `02b`, … when there's more than one) |
+| 03 | Form 45B — Consent to act as Secretary | Always |
+| 04 | Nominee Director Agreement | Only when a nominee director is engaged |
+| 05 | First Directors' Resolution | Always |
+| 06 | Director's Resolution | Always |
+| 07 | Member's Resolution | Always |
+| 08 | RORC Notices | One notice per registrable controller, combined into one file |
+| 09 | Share Certificates | One per shareholder (`09a`, `09b`, …) |
+| 10 | Register of Registrable Controllers | Always |
+| 11 | Register of Nominee Directors | Only when a nominee director is engaged |
+| 12 | Register of Nominee Shareholders | Only when a nominee shareholder exists |
+
+Documents **09–12 come from the intake form only.** Ask Claude and you get 01–08; the share
+certificates and the three registers still need the form. See `ARCHITECTURE.md`.
+
+### Sole Proprietorship pack
+
+| # | Document |
+|---|---|
+| 01 | Engagement Letter — Registered Office Address Services |
+| 02 | Sole Proprietorship Information Form |
+
+---
+
+## How the documents are laid out
+
+These are the firm's house rules. They're built into the system, so you shouldn't have to fix
+them by hand — but it's worth knowing what to expect.
+
+- **Anything you leave blank comes out as an underline** — `______________` — never an empty gap
+  and never a stray `«Marker»`. The form lists every blank it inserted underneath the Generate
+  button, so you know exactly what to complete by hand before sending.
+- **No reference numbers on any page.** Footers read *Document name | Company | Page N of M*. A
+  pack reference still names the downloaded zip, and nothing else.
+- **Body text is justified.** Arial 11, navy headings, `ASSEMBLY WORKS` in the header.
+- **Dates.** The engagement letter, nominee agreement and RORC notice are dated the day you
+  generate. Incorporation date, UEN and financial year end stay blank until ACRA assigns them.
+- **The nominee director signs the resolutions only** (05 and 06) and is named in the resolution
+  body. Every other document is signed by a substantive director — the Engagement Letter's
+  acceptance block names the first non-nominee director. The nominee is AW's own appointee, so
+  having them accept the client's engagement letter would be AW contracting with itself.
+- **One row per shareholder** in the share tables in documents 06 and 07, each with their own
+  holding and a pro-rata share of the paid-up capital. The Member's Resolution also gets one
+  signature block per member.
+
+---
+
+## Before you send: the checklist
+
+1. **Extract the zip.** Don't open documents from inside it.
+2. **Read the blanks list** the form printed under the Generate button. Every underline in the
+   pack is listed there. Fill them or confirm they're meant to stay blank.
+3. **Check the registrable controllers** in section 5 match what you expect. The rule is
+   ≥ 25% shareholding. Someone registrable by *control* rather than shareholding — a right to
+   appoint directors, say — is **not** detected automatically. Add that notice yourself.
+4. **Check the local-director rule.** Singapore needs at least one NRIC or FIN director. A
+   nominee satisfies it. Nothing in the system blocks you from generating without one.
+5. **If the client has more than one SSIC code**, check it visually — two codes currently render
+   on one line.
+6. **Skim the first and last page** of anything unusual. The system is well tested, but it is
+   producing documents a client will sign.
+
+---
+
+## Where the files live
+
+Everything is in the project folder:
+`OneDrive → Assembly → Claude → Incorp Docs Generator`
+
+| Item | What it is |
+|---|---|
+| `Incorporation Intake Form.html` | **The form. This is the one you open.** |
+| `Templates 2\` | The live templates — the master pack, the eight lettered sections, and the two SP templates. |
+| `Templates 2\AW Master Incorp Template Pack.docx` | **The single source of truth.** All wording changes start here. |
+| `Generated\` | Sample output packs, for reference. |
+| `incorp-doc-generator (…).skill` | Packaged builds of the Claude skill. The newest is the one with the latest date in its name. |
+| `Templates\`, `Templates 1\`, `engine\` | Older snapshots. Kept as history; not used. |
+| `README.md`, `ARCHITECTURE.md`, `CHANGELOG.md` | These documents. |
+
+---
+
+## Changing the wording of a document
+
+**Edit `Templates 2\AW Master Incorp Template Pack.docx` — never the generated output, and never
+the individual A–H files.** The master pack is the source of truth; everything else is cut from
+it.
+
+After editing it, the intake form has to be re-synced or it will keep producing the old wording.
+That's a job for Claude — say *"the master pack changed, re-sync the intake form"* and the
+procedure in `ARCHITECTURE.md` gets followed. Don't skip it: an out-of-sync form silently
+produces last month's document.
+
+---
+
+## When something goes wrong
+
+| Symptom | What's happening |
+|---|---|
+| Word says the document is read-only | You opened it from inside the zip. Extract first. |
+| Word shows a yellow "Protected View" banner | Windows marks downloaded files. Click **Enable Editing**. |
+| "This browser can't save straight to a folder" | *Generate to folder* needs Chrome or Edge. Use the zip button instead. |
+| A `«Marker»` is visible in a document | A field didn't merge. Don't send it — flag it. |
+| Your saved intakes vanished | History lives in one browser on one machine and is wiped by clearing browsing data. It also doesn't follow the form if the file is moved or renamed. |
+| The form won't generate | It needs a company name, at least one director, and at least one shareholder. |
+
+---
+
+## Known limitations
+
+Real, current, and worth knowing before they surprise you.
+
+- **Saved intakes are browser-local.** One browser, one machine. Jon and Maryann can't see yours.
+- **The 25% boundary is treated differently by the two engines.** The intake form treats a
+  shareholder at *exactly* 25% as registrable; the Claude skill currently requires *more than*
+  25%. For a holder at exactly 25% the form issues a RORC notice and the skill does not. The form
+  matches the house rule. **If a shareholding lands on exactly 25%, use the form.**
+- **The nominee director gets no Form 45 of their own.** They're named in and sign the
+  resolutions, but Form 45s come from the directors list only. Check AW has a standing consent
+  on file.
+- **Multi-code SSIC renders on one line.** The data is correct; the line break isn't.
+- **Documents 09–12 are intake-form-only** (share certificates and the three registers).
+- **Control-based registrable controllers aren't detected** — only shareholding is tested.
+
+---
+
+## Client data and this repository
+
+No live client data belongs in git. Two rules keep it that way.
+
+**The SP intake sheet is not committed.** `Templates/pack-sp/SP Incorp Data.xlsx` is the working
+sheet and holds real sole-proprietorship clients — names, FIN and passport numbers, residential
+addresses, contact details. It is listed in `.gitignore` and stays on your machine only. What is
+committed in its place is `SP Incorp Data (sample).xlsx`: same sheet name, same eleven columns,
+six invented rows. `run_from_sheet.py` falls back to the sample when the live sheet is absent, so
+a fresh clone runs without it.
+
+**Templates carry placeholder identities, never real ones.** Where a name, ID or address is baked
+into a template rather than merged in — Form 45's address / NRIC / nationality block, and the two
+retired SP templates — the value is a placeholder (`1 TEMPLATE STREET SINGAPORE 000000`,
+`S0000000A`, `SAMPLE BUSINESS NAME`, `SAMPLE OWNER NAME`). The generator overwrites all of them
+from the intake, and `harness_test.js` asserts none survives into a generated document. If you
+edit a template by hand, clear your test client out of it before committing.
+
+The exception is the firm's own secretary directory — Loo Yun Haw and Yeo Shining's particulars
+are functional data the generator needs, and they are committed deliberately.
+
+Client output in `Generated/` is git-ignored, as are `_to_delete/` and the dated backup snapshots.
+
+---
+
+*Questions on how it's built, or on changing it: see `ARCHITECTURE.md`. For what changed and
+when: see `CHANGELOG.md`.*

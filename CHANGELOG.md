@@ -1,0 +1,691 @@
+# Incorp Docs Generator — Changelog
+
+What changed, when, and why. Newest first.
+
+Reconstructed from the dated backup files, archived templates, audit and change-summary notes,
+and the project's own memory. Dates are taken from the files themselves. Where a backup is
+labelled with one date but was written on another, the date the work actually happened is used.
+
+---
+
+## 4 September 2026 — the nominee registers stop being typed
+
+Until today only two of the four registers were event-driven. The certificate register was
+(transfer, allotment, buy-back), and the RORC was half — the tool re-tested the 25%
+shareholding limb on every case and offered the change. The **Register of Nominee Directors**
+and **Register of Nominee Shareholders** were not on the engine at all: they were written once
+at set-up from the Part 1 intake and no case ever touched them again. A nominee arrangement
+created by a later transfer, or a nominee director appointed the following year, reached its
+register only if somebody remembered to open the workbook — and those two registers carry a
+7-day update and a **2-business-day** lodgement into ACRA's central register.
+
+**The nominee question, asked on the event.** Nothing in a share register says whether a holder
+holds for himself; no arithmetic will ever work it out. It is known at one moment only — when the
+arrangement is made — so the `holder` field type now carries an optional nominee block: a tick
+box, and behind it the nominator's name, address and nationality/jurisdiction. Ticked, the case
+proposes the Register of Nominee Shareholders row, with the shares and class taken from the
+certificate the same case issues, so nothing is keyed twice. Declared per case as
+`nominee:{field,reg}`; set on the transferee and the allottee.
+
+**Two new cases, which move no certificate at all.** `Director appointed` and `Director ceased`.
+They exist because the Register of Nominee Directors otherwise has no trigger. `plan()` returns
+empty `edits`/`adds` — the contract working as designed — and the preview says so instead of
+drawing an empty table. A nominee appointment is refused without the nominator's name, since the
+register cannot be written without it.
+
+**Ending an arrangement is derived, not asked.** A nominee shareholder left with no live shares
+after the case has stopped being one; a director who has ceased has stopped being one. Both are
+offered as tick boxes, never assumed. Rows are **closed off with a date ceased, never deleted**,
+the same rule the RORC already followed.
+
+**Also:**
+
+- `holder` fields take `parts:[…]` — the cessation case asks for a name and nothing else, the
+  appointment for name and ID, and `readCase` tolerates the missing inputs.
+- `buildROND` / `buildRONS` printed only the **first** nominee. They now print every row in the
+  book (`nominee_directors` / `nominee_shareholders` from `dataFromBook`), the singular keys kept
+  for the intake's own shape.
+- The HISTORY line names only the registers the case actually touched — a director change no
+  longer claims to have updated the Register of Share Certificates.
+- Undo already snapshotted `nd` and `ns`, so nominee changes roll back with everything else.
+- Applied movements no longer read "certificate(s) none" for a case that issues none.
+
+Built as `patch4a/b/c.py` against `Incorporation Docs Generator.html`, exact-string replacements
+that fail loudly. Backup: `Incorporation Docs Generator (backup pre-nominee 2026-09-04).html`.
+
+**Verified** (Playwright + Chromium, 30 checks, all green): nominator fields stay hidden until
+asked · a nominee transfer proposes the RONS row and writes it with the right shares and
+nominator · undo rolls it back · a director appointment writes ROND and is refused without a
+nominator · a cessation closes the row off and the row stays · a nominee who transfers everything
+away is closed off unprompted · both nominee rows print in the register document with the date
+ceased on the closed one · a plain transfer still proposes the RORC and draws its certificate
+table · seven sheets and the certificate register survive the round trip.
+
+**Still outstanding:** `window.CASE_TEMPLATES` remains empty, so the new cases list their
+resolutions as "still to come" exactly as the share cases do. The three non-derivable RORC limbs
+(voting power, right to appoint a majority of directors, significant influence) are still never
+asked. README.md and ARCHITECTURE.md still describe the pre-merge single-file intake form and
+have not covered Part 2 since 2 September.
+
+---
+
+## 26 August 2026 — the RORC notice fills itself in
+
+**A corporate shareholder *is* a registrable controller.** Checked against s386AB and ACRA's
+guidance (v2) before building anything, because the answer decides what the notice says. The
+corporate entity itself goes in the register as a **corporate controller** — not its director,
+authorised person or the individual who signs the reply. The individuals behind it are recorded
+*as well* only when the chain is not broken: under para 7.1.2 of ACRA's guidance an upstream
+controller is **not registrable** if its interest runs solely through a body that keeps (or is
+exempted from keeping) its own register — a Singapore company or registered foreign company, a
+listed corporation, an LLP, an express trustee, a VCC. A **foreign** corporate shareholder not
+registered here breaks none of that, so both it and its beneficial owners are registrable. This
+corrects the suggestion made on 25 August, which said the controller was the beneficial owners
+rather than the company — it is the company, and sometimes both.
+
+**The notice now arrives pre-filled.** Section F's two particulars tables carry markers:
+`«RC_*»` for 1(a) individual (full name, residential address, email, contact, nationality, ID
+number, date of birth, date became controller) and `«RCE_*»` for 1(b) legal entity (name, UEN,
+registered office, email, contact, legal form, jurisdiction, corporate register name, registration
+number on that register, date became controller). Each notice fills the table for **its own**
+controller type and leaves the other as underline blanks — which is exactly right, since the
+notice tells the addressee to complete whichever sub-paragraph applies to them. The addressee now
+checks and corrects rather than writing everything out.
+
+`RC_` / `RCE_` markers are **excluded from the "blank lines to complete by hand" report**. They are
+the addressee's to fill, not ours, and listing the eighteen fields of the inapplicable table on
+every run buried the blanks that do need our attention.
+
+**Replies come to us.** `Please send your reply to «Company_Name»` became
+`Please send your reply to corpsec@assemblyworks.co`.
+
+**Two new shareholder fields, shown only for a corporate holder** (`holderType()` toggles them):
+**legal form** and **corporate register in that jurisdiction**, the latter filling itself with
+"Accounting and Corporate Regulatory Authority (ACRA)" when the jurisdiction is Singapore. Both
+feed 1(b) and the confirmation form. The date field was relabelled *Date of birth / incorporation*.
+
+**Item 7 names the offices it is actually filling.** The heading became
+`7.  «Officer_Appointment_Heading»`, built from the distinct positions — so an alternate director
+no longer appears under a heading reading "Managing Director / Chief Executive Officer". The strip
+in `dropOfficerAppointments()` now anchors on that marker rather than on fixed heading words.
+
+**An officer can consent to act as a director.** A tick on each officer row — *Also consents to act
+as a director — produce a Form 45* — adds them to the Form 45 list. Ticked per officer rather than
+inferred from the position: an alternate director consents under s173C(a), a Managing Director or
+CEO who is not a director does not.
+
+**Constitution wording simplified** at Joey's request — item 1 now reads "THAT the Model
+Constitution, as registered with ACRA, be and is hereby adopted…" or "THAT the Company's own
+customised constitution, as registered with ACRA, be and is hereby adopted…". The Twentieth
+Schedule citation is gone; the resolution only has to record which one was adopted.
+
+**Duplicate holdings are flagged.** The same holder listed twice in the same class now raises a
+note — each row issues its own share certificate, so two rows for one holding would issue two
+certificates. A note, not a block: a genuine second tranche of the same class does happen.
+
+**Verified, not changed — one certificate per class already works.** A holder with two classes gets
+two rows, so the Register of Share Certificates seeds two certificates (001 ORDINARY, 003
+PREFERENCE for the same person) while keeping them on **one portfolio number**, which is the point
+of the portfolio column. `Share Register & Certificates.html` already carries `Class` into every
+certificate it prints and tracks holdings `byClass`, so the chain is consistent end to end. Its
+allotment form still takes the class as free text where the intake form now offers a dropdown —
+worth aligning, not done here.
+
+**Verified, not changed — where directors and officers land.** Traced by generating a pack with two
+directors (one also MD), a non-director CEO, an alternate director and the nominee service on, then
+searching every document:
+
+| | 00 | 01 | 02 | 03 | 04 | 05 | 06 | 08 | 09 |
+|---|---|---|---|---|---|---|---|---|---|
+| director (also MD) | ● | ● | ● | | ● | ● | ● | ● | ● |
+| second director | ● | | ● | | | ● | ● | ● | |
+| CEO, not a director | ● | | | | | ● | | | |
+| alternate director (Form 45 ticked) | ● | | ● | | | ● | | | |
+| nominee director | ● | | ● | | ● | ● | | | ● |
+| secretary | ● | | | ● | | ● | ● | | |
+
+Non-director officers reaching only the confirmation form and item 7 is correct — they do not
+consent as directors, are not members, and are not controllers.
+
+**Verified.** Five scenarios plus the SP flow: 46 documents, all XML well-formed, no dangling
+relationships, no surviving `«markers»`, item 7 present or absent as expected, saved-intake
+round-trip clean.
+
+---
+
+## 25 August 2026 — officers, share classes, per-holder capital, and a confirmation form
+
+Seven changes Joey asked for in one pass. Master pack, intake form and the eight standalone
+sections all moved together; the Python skill has **not** been re-cut yet and is a version behind
+(see *Parity* at the end).
+
+**Company secretary can be keyed in.** The dropdown now offers **Other — key in manually** beside
+the two firm appointees, revealing name, ID type and number, nationality, address, email and
+contact. Those four particulars go straight into Form 45B's `«Secretary_*»` markers. Previously a
+secretary outside `SECRETARY_DIR` got their name swapped in but kept Loo Yun Haw's NRIC and
+address — the H4 finding from the June 2026 audit. `secretaryDetails()` resolves the secretary
+once, keyed-in values winning over the directory, never the other way round. **H4 is closed.**
+
+**Nominee director gets the same treatment** — a picker (`nd_pick`) offering the two appointees or
+*Other*, which fills name, ID, address and the new nationality box. Those stay editable. The
+nominee's own Form 45 now takes its nationality from that box rather than only from the directory.
+
+**Managing Director and Chief Executive Officer.** Two ticks on each director row (*Also Managing
+Director* / *Also CEO*) for the common case, plus a new **section 4 · Other officers** for an MD,
+CEO or alternate director who is *not* a director, with a copy-from-a-director picker. Both feed
+**item 7 of the First Directors' Resolution**, a new numbered item:
+
+> 7.  Managing Director / Chief Executive Officer
+> THAT «Officer_Appointment_Statement».
+
+Most companies have neither office, so when nobody holds one `dropOfficerAppointments()` deletes
+the heading and its resolution outright — an unfilled marker would print as an underline blank,
+which reads as an appointment nobody made. Item 7 is deliberately **last**, so removing it
+renumbers nothing. The marker is also excluded from the "blank lines to complete by hand" report
+when the block is being stripped.
+
+**Model vs customised constitution.** A required picker in section 1. Item 1 of the First
+Directors' Resolution became `THAT «Constitution_Resolution», retrospective from …`, filled with
+either the Model Constitution wording (Twentieth Schedule, Companies (Model Constitutions)
+Regulations 2015) or the customised-constitution wording. It also prints in the company
+particulars on the new confirmation form.
+
+**Paid-up capital per shareholder, in any currency.** Each shareholder row carries its own
+**paid-up amount** and **currency**, defaulting to the company currency. The company-level total
+auto-sums from those rows and stops tracking the moment it is typed into — the same
+manual-override trick as the financial year end, with a *Reset to sum* link. Per-holder amounts
+are the truth; the old pro-rata split of a company total is now only the fallback for when nobody
+keys an amount in.
+
+Mixed currencies are handled in the allottee table: with one currency the column header carries it
+(`Consideration (SGD)`) and the cells hold bare amounts; with several the header reads
+`Consideration (as stated)` and each cell carries its own (`USD 8,000.00`). `capitalCurrencyLabel()`
+decides which.
+
+**Class of shares.** The free-text class box became a dropdown — ORDINARY, PREFERENCE, REDEEMABLE
+PREFERENCE, NON-VOTING ORDINARY — with **Other — key in** revealing a free-text box for anything
+else. A company may have several classes: one shareholder row per **holding**, so a holder with two
+classes gets two rows.
+
+The allottee table in sections G and H was restructured to suit. It used to have fixed columns for
+ordinary and preference shares, which could not express a third class:
+
+| before | after |
+|---|---|
+| Name of Allottee · No. of Ordinary Shares · No. of Preference Share(s) · Consideration | Name of Allottee · **Class of Shares** · **No. of Shares to be Allotted** · Consideration |
+
+`«Ordinary_Shares_Allotted»` and `«Preference_Shares_Allotted»` are gone, replaced by
+`«Share_Class»` and `«Shares_Allotted»`. `ALLOTTEE_FIELDS` and `allotteeRows()` follow.
+`expandAllottees()` now fills the anchor row even when there is only one shareholder (it used to
+return early below two rows and leave the single row to the ordinary value merge).
+
+**New document — `00 - Confirmation of Particulars`.** Everything that would be keyed into BizFile,
+laid out for the client to check and sign before anything is lodged: company particulars
+(including the constitution and the class list), a block per director with their offices, a block
+per non-director officer, the nominee director and their authorised person, the secretary, a block
+per shareholding, the registrable controllers, a list of the supporting documents we need, and a
+declaration with a signature block. Authored from scratch with the `para()` / `kvTable()` helpers
+rather than from the master pack — it is a working form, not part of the signing pack. Numbered
+**00** so it sits above the pack and the pack's own numbering is untouched.
+
+**New fields collected**, all for the confirmation form and all optional: date of birth, email
+address and contact number for every director, officer and shareholder; holder type
+(individual / corporate) and nationality / place of incorporation for shareholders; company email
+and contact number. Registrable controllers inherit date of birth, email and contact from the
+shareholder row they are derived from, and their Individual / Corporate type now comes from the
+holder-type box rather than from the kind of ID number keyed in — a corporate shareholder used to
+appear in the RORC register as an individual.
+
+**Section renumbering in the form.** 4 · Other officers is new, so shareholders moved to 5,
+registrable controllers to 6, nominee director to 7 and nominee shareholder to 8. The
+local-director banner and the RORC preview text were updated to match. The RORC preview also now
+says percentages are measured against every share issued whatever the class, and to check voting
+rights where a non-voting class is involved — the ≥25% test does not distinguish classes.
+
+**Saved intakes.** The history map gained the new fields, the new `off` row kind, checkbox reading
+(`readCell`) and `normaliseRow()`, which collapses the class dropdown plus its free-text box back
+into one `class` value and the officer position the same way. Round-trip verified: fill, reopen in
+the same browser, Load — rows and fields identical, custom class names survive.
+
+**Shareholders cannot exceed the company totals.** Section 1 states how many shares the company
+has and how much capital is paid up; section 5 hands those out. A banner above the shareholder rows
+now compares the two on every keystroke, and **over-allotment stops generation outright** —
+`allotmentCheck()` runs in `generatePack()` before anything is merged, and the alert names the
+numbers ("the shareholders below hold 12,000 shares, but section 1 says the company has 10,000 —
+2,000 too many"). Why a hard stop rather than a warning: the resolutions would allot shares the
+company never had, and the paid-up figure would contradict section 1 — ACRA would reject it.
+
+Under-allotment is only a note, in an amber banner: it is the normal state halfway through keying,
+and unallotted shares are a real if unusual position. Holdings in a currency other than section 1's
+are listed as **not checked**, so they cannot pass silently — there is no company-level total in
+that currency to measure them against.
+
+While wiring this up, a bug in `syncCapital()` surfaced: it compared the box's value against
+`dataset.sum` **before** any sum had been recorded, so the field's own starting value ("1.00") was
+flagged as hand-keyed on the very first update and the auto-sum never took over on a fresh form.
+It now only treats a change away from a sum it actually filled as manual.
+
+**Verified.** Three scenarios generated headless — the sample two-director case, a plain
+single-shareholder / customised-constitution / keyed-in-secretary case, and a mixed case with a
+corporate shareholder in USD, a third share class, a non-director CEO and the nominee service on.
+28 documents: all XML well-formed, no dangling relationships, no surviving `«markers»`. SP flow
+re-checked against the current form file. Confirmation form and resolutions rendered through
+LibreOffice for a visual check.
+
+**Parity.** `incorp-doc-generator.skill` is now a version behind: it has none of the new fields,
+still splits shares into ordinary and preference columns, and knows nothing about the constitution
+picker or item 7. Re-cut it before anyone generates a pack through Claude rather than the form.
+
+---
+
+## 21 August 2026 — one file per stage instead of one per document
+
+**Pack combined into six documents** *(`combine-pack`)*
+A client folder used to hold a dozen files — a Form 45 per director, three separate resolutions, a
+certificate per shareholder. The pack now delivers:
+
+| | File | Contains |
+|---|---|---|
+| 01 | Engagement Letter | — |
+| 02 | Form 45 – Consent to act as Director | every director's Form 45, one per page |
+| 03 | Form 45B – Consent to act as Secretary | — |
+| 04 | Nominee Director Agreement | only when the nominee service is on |
+| 05 | Resolutions | First Directors' · Director's · Member's, in that order |
+| 06 | Share Certificates | every certificate, one per page |
+| 07 | RORC Notices | one notice per registrable controller |
+| 08 | Register of Share Certificates (.xlsx) | — |
+| 09 | Register of Registrable Controllers | — |
+| 10–11 | Registers of Nominee Directors / Shareholders | only when applicable |
+
+**How the combining works.** `combineDocx()` makes each document its own Word **section**, so its own
+page size, margins, page border, header and footer travel with it — the Member's Resolution keeps its
+"Member's Resolution | … | Page n of m" footer when it follows the First Directors' Resolution, and a
+share certificate keeps its decorative border. The old `concatDocx()` (a plain page break, one
+section for the lot) could not do that: it would have stamped the First Directors' Resolution's
+footer on all four pages.
+
+Mechanically: each appended document's `sectPr` is moved into an empty paragraph so it still governs
+the pages before the break, and is forced to `nextPage` — the share certificate's own `sectPr` says
+`continuous`, which would otherwise run the certificates together. Header, footer and image parts
+are copied in with fresh relationship ids and content-type overrides, **deduplicated by content**, so
+documents cut from the same template share one header part instead of piling up copies. Bookmark and
+drawing ids are renumbered, keeping each bookmark's start and end paired. Only the first document's
+styles, numbering and settings survive, which is safe because every group is one template lineage.
+
+Verified: all seven combined documents are well-formed, have no dangling relationships and no
+uncovered parts; page counts add up with no blank pages; each section shows its own footer; and both
+certificates keep their border.
+
+**Template parity checked the same day.** All eleven templates embedded in the intake form are
+byte-identical to `Templates 2\` — A–H, the share certificate, and both SP templates.
+
+---
+
+## 21 August 2026 — register of share certificates
+
+**Certificate register added to the pack, as an Excel workbook** *(`register-of-share-certificates`)*
+The pack now generates **`10 - Register of Share Certificates (COMPANY).xlsx`** — a real .xlsx, not
+a Word table, because that is how the register is maintained. The intake form gained a small
+OOXML writer (`buildXlsx` / `xSheet` / `xCell`, on top of the JSZip it already carries; no external
+library) so it can emit spreadsheets as well as documents: header row in the AW navy with white
+bold text, frozen at row 1, autofilter across the headings, tuned column widths, certificate numbers
+as text so `001` keeps its zeros, share counts as numbers formatted `#,##0`, and Date Issued as a
+real date formatted `d mmmm yyyy`. Its columns are Joey's own register workbook
+(`Share Cert Template Data.xlsx`, sheet REGISTER) reproduced exactly — fifteen columns in his
+wording and order: **Certificate No., Class, No. of Shares, Company Name, Company UEN, Share Issued
+to, Identification type, Identification Number, Address, Portfolio, Date Issued, Status, Details of
+transfers (e.g. transferor name,date of transfer), New Certificate Number, Certificate Surrendered
+Number**. The workbook's second sheet is his **STATUS** sheet — Active, Surrendered, Repurchased,
+Unclaimed, Transferee Pending, with the definitions verbatim.
+
+At incorporation the pack fills Certificate No. (001, 002, …), Class, No. of Shares, Company Name,
+Company UEN, the holder's name, ID type, ID number and address, **Portfolio** (numbered per holder,
+so the same person keeps one portfolio number across every certificate ever issued to them),
+**Date Issued** (the incorporation date) and **Status = Active**. The three transfer columns stay
+empty for the team to complete when a certificate is transferred or surrendered.
+
+Earlier drafts were wrong and are recorded here so the reasoning is not repeated: columns of my own
+invention (date cancelled, remarks) were removed; the certificate's authorisation block was added;
+both were then superseded by the workbook, which is now the single source of truth for this
+register's shape; and the Word version was replaced by the .xlsx. Identification
+Type carries the same label the certificate prints (NRIC No., FIN No., Passport No., UEN,
+Company No.), following each holder's keyed-in ID type. The certificate number is the running
+number, so there is no separate "No." column, and the rows are in the same order and numbering as
+the certificates the pack issues (09a, 09b, …), so register and certificates can never drift. A
+totals line gives certificates issued and shares certificated.
+
+**Certificates numbered from 001** *(`cert-001`)*
+Certificate numbers are now three digits — 001, 002, … — which is the format the certificate
+template's own field always specified (`MERGEFIELD Certificate_No \# "000"`) but never produced,
+because the engine writes the field's cached result rather than letting Word evaluate it. One
+`certNo()` helper feeds the certificate body, the filename (`09a - Share Certificate No 001 …`) and
+the register column, so the three can never disagree.
+
+The registers that follow it shifted up: RORC is now 11, Register of Nominee Directors 12,
+Register of Nominee Shareholders 13.
+
+A nominee shareholder entered in section 7 is not listed — the pack issues no certificate for it,
+and it has its own register (13). Enter it as a shareholder in section 4 if a certificate is to be
+issued in its name.
+
+*A register of members was built first, by mistake, and reverted in the same session — the pack has
+no register of members.*
+
+---
+
+## 21 August 2026 — financial year end becomes an input
+
+**FYE field in the intake form** *(`fye-field`)*
+Section 1 of the intake form now has a **First financial year end** date field. It auto-fills from
+the AW rule — the last day of the month before the month of incorporation, in the following
+calendar year (incorporated 21 August 2026 → 31 July 2027) — and follows the incorporation date
+until someone types over it. Once keyed by hand it is left alone, and the line beside it says
+whether the date on screen is the rule value or a non-standard one, quoting what the rule would
+have given. "Reset to rule" puts it back on the rule.
+
+Whatever is in the field is what reaches the documents: `«First_FYE_Date»` and
+`«Financial_Year_End_DDMMM»` in the Financial Year End resolution of section E (First Directors'
+Resolution) are filled from it, not from the incorporation date. This matters because ACRA assigns
+the incorporation date after lodgement — before, the FYE clause could only ever come out as an
+underline blank; now the expected year end can be keyed in and the resolution prints complete.
+
+Saved intakes keep the field, including a hand-keyed non-standard date. The skill's
+`generate_all.py` already honoured a supplied `company.fye_first` / `fye_ddmmm`, so both engines
+behave the same.
+
+**Item 6 loses its parenthetical** *(`fye-item6`)*
+Resolution 6 of section E read "from the date of incorporation (`«Company_Reg_Date»`) to
+`«First_FYE_Date»`", so with the incorporation date blank — its normal state at pack time — it
+printed "from the date of incorporation (`______________`) to 31 July 2027". The
+`(«Company_Reg_Date»)` was deleted from the master pack and from `E - First Directors'
+Resolution.docx`, and the section re-embedded in the intake form. Item 6 now matches items 1–4,
+which all say "from the date of incorporation" with no date, and the incorporation date still
+appears once at the top of the resolution in the IT IS NOTED THAT line. Previous versions are in
+`Templates 2\Archive\pre-fye-item6 2026-08-21`.
+
+---
+
+## 20 August 2026 — the house-rules day
+
+Nine successive changes in a single working day, each saved as its own dated skill build. This is
+the release that set the current look and behaviour of every document in the pack.
+
+**Drafting notes stripped** *(09:57 — `notestrip`)*
+The bracketed authoring notes — the FYE house rule, "repeat the signature block…", the Nominee
+Director Agreement's include-when note — were deleted from the master pack so they can never
+reach a client document. Form 45B keeps `[Delete categories that do not apply.]`, which is an
+instruction to the signer rather than a note to the drafter.
+
+**Dates and signatories** *(10:05 — `dates-signatories`)*
+`Engagement_Date`, `Nominee_Agreement_Date` and `Notice_Date` now default to the date the pack is
+generated. The incorporation date, UEN and everything derived from them stay blank — ACRA assigns
+those after lodgement.
+
+The nominee director now signs the **resolutions only**. Sections E and G get one signature block
+per director plus a block for the nominee, deduplicated if the nominee is already a listed
+director, and the nominee is named in the resolution body. Every other document is signed by a
+substantive director — the Engagement Letter's acceptance block names the first **non-nominee**
+director. The reasoning: the nominee is AW's own appointee, so having them accept the client's
+engagement letter would be AW contracting with itself.
+
+**Page furniture** *(10:26 — `header-footer`)*
+The company block — name, `Company Registration No.`, `(Incorporated in the Republic of
+Singapore)`, `(the "Company")` — moved into the Word **page header** for the resolutions
+(sections E, G and H). G and H were given their own header parts (`header11`, `header12`) so the
+RORC notice's header is unaffected. Section G lost its document title; H kept its.
+
+**Three fixes** *(10:36 — `3fixes`)*
+Roman-numeral list items got a 480-twip hanging indent — 360 was too narrow and `(vii)` was
+colliding with its own text. Doubled periods were collapsed: company names end in `PTE. LTD.`, so
+a template sentence period had been producing `PTE. LTD..`. And blank UENs began rendering as an
+underline rather than an empty gap.
+
+**Justify and underline blanks** *(11:47 — `justify-blanks`)*
+Body text is justified throughout — including the from-scratch statutory registers, whose `para()`
+helper now defaults to justify. Headings, the header block and centred form titles keep their own
+alignment; table cells are left alone.
+
+**Every unfilled field now renders as `______________`** — never an empty gap and never a visible
+`«Marker»`. Both engines scan each section's body, headers and footers, blank whatever has no
+value, and report the blanked names back so the user knows what to complete by hand. *This is the
+rule Joey repeated most; treat it as non-negotiable.*
+
+**Reference numbers removed everywhere.** Footers now read *Document name | Company | Page N of M*.
+`«Pack_Ref»` is gone from the templates, the per-document footer stamp is gone, and the
+`Pack Ref:` / `Ref: AW-…` lines were removed from the statutory registers and the SP pack too.
+The pack reference now does one thing only: name the downloaded zip.
+
+**One allottee row per shareholder** *(12:01 — `allottee-rows`)*
+The share table in the Director's and Member's Resolutions repeats its data row once per
+shareholder, each with their own holding and a pro-rata share of the paid-up capital. A single
+shareholder, or unknown holdings, still gives one totals row. The Member's Resolution also gained
+one signature block per member. Repetition happens at generation time by cloning the anchor row —
+the templates keep a single block so they stay editable in Word.
+
+**Sole proprietorship pack rebuilt** *(12:36–12:57 — `sp-address`, `sp-blanks`, `sp-restyle`)*
+The two SP templates were re-authored from scratch by a new `scripts/build_sp.py`, which builds
+them from the master pack's own Word package. Fonts, colours, heading styles, tables, header and
+footer are now identical to the Pte Ltd documents: Arial 11, justified body, navy `Heading3`
+sections, `ASSEMBLY WORKS` header, no reference number.
+
+The old templates are retired. `Engagement Letter - SP - r2.docx` and
+`SP Incorporation Form r1.docx` were riddled with hardcoded leftovers from the last manual edit —
+*SAMPLE BUSINESS NAME*, *SAMPLE OWNER NAME*, *SAMPLE BUSINESS NAME*, *1 TEMPLATE STREET*, *OWNER NAME*,
+*SAMPLE OWNER NAME* — patched over by scrubbing code. Both templates and all the scrubbing
+machinery are gone. The originals remain in `Templates\pack-sp\` as history. The registered
+business address now defaults to the AW registered office.
+
+**Saved intakes** *(13:07)*
+The intake form gained a **Saved intakes** card, so closing the page no longer means re-keying
+everything. Up to 60 entries in `localStorage`, keyed by entity and business name, with a
+debounced snapshot on every edit. Joey's choices: browser-only storage, auto-save as you type.
+He declined export/import to a file, a shared copy in OneDrive, a manual Save button, and
+save-on-generate.
+
+**Also confirmed that day:** the "generated documents are read-only" complaint is a Windows
+artefact, not a fault in the system. The generated `.docx` carry no document protection, no
+write protection, no Mark-as-Final, and the zip entries are written so nothing extracts with a
+read-only bit. The causes are opening a document from *inside* the zip, or Protected View on a
+downloaded file. The form's status line now says "Extract it before opening".
+
+---
+
+## 19 August 2026 — the intake form becomes master-pack-driven
+
+**The biggest correctness fix in the project's history.**
+
+Until this point the intake form's *Generate documents* button used nine **legacy per-document
+templates** baked into the HTML, last refreshed on 4 August, complete with hardcoded leftovers
+like `247GAP PTE. LTD.`. The master pack had been rebuilt after that, so the form was quietly
+producing documents that no longer matched the source of truth — **under 20% text similarity on
+every document**. Joey's requirement was that the two must be identical.
+
+The form now embeds the eight split sections of `AW Master Incorp Template Pack.docx` (A–H) as
+base64, keyed by section filename, and fills the same `«Field»` markers with the same semantics
+as the skill's `generate.py`. The two engines were verified document-for-document identical,
+headers and footers included.
+
+Decisions taken at the same time: the pack cover sheet (`00 - Pack Cover Sheet`) was dropped from
+the zip; the `Pack Ref: AW-YYYY-####-X` footer stamp was removed from the merged documents; share
+certificates and the registers were kept. The Nominee Director Agreement's include-when authoring
+note was deleted from the template rather than stripped at generation time.
+
+A repeatable sync procedure was written down at the same time, because this failure mode can
+recur every time the master pack changes. It is in `ARCHITECTURE.md` §7.
+
+---
+
+## 14 August 2026 — Section F and a test plan
+
+Section F of the master pack was updated. A scenario analysis and test plan was written covering
+fourteen incorporation scenarios (S1–S14) — single and multi-director, foreign director with
+nominee, corporate shareholder, alternate and unknown secretary, and the full range of
+shareholding splits that gate the RORC notice, including the four-way 25% case. The hermetic test
+harness `test_generator.py` builds synthetic templates in a temp folder and runs the real
+generator across all of them, so it needs no access to the real template folder. Recorded result
+at the time: 10/10.
+
+The RORC document had by then been reconciled to the ACRA-style **"Notice to a New Registrable
+Controller"**, authored with literal `«marker»` fields.
+
+---
+
+## 4–5 August 2026 — registers, zoom fix, underlines
+
+Work on `generate_all.py` and `registers.py`: the statutory registers, authored from scratch
+rather than merged from a template. A zoom-level fix and the first pass at underline placeholders
+were saved as their own builds.
+
+---
+
+## 27 July 2026 — document edits
+
+A round of wording and formatting edits to the pack templates, saved as its own build
+(`pre-docedits`). The pre-edit copies of the eight templates are preserved in
+`Templates\pack\_backup pre-edits 2026-07-19\`.
+
+---
+
+## 19 July 2026 — engine hardening
+
+Three findings from the June audit were closed. The untouched original engine was preserved in
+`engine_backup_pre-improve 2026-07-19\` for diffing and rollback. All changes were additive —
+no legal template was edited.
+
+**Numeric values no longer crash the merge.** `merge_engine.format_value()` had existed but was
+never called, so a numeric value out of Excel — capital, share counts — raised
+`Argument must be bytes or unicode, got 'int'` and emitted a partial pack. Three of eight
+documents failed and the script exited 1, which was easy to miss. It is now wired into both the
+simple-field and complex-field paths; ints, floats and dates coerce cleanly, dates rendering as
+`30 April 2027`.
+
+**Post-merge integrity scan.** A new `find_unresolved_placeholders()` scans each finished document
+— body, headers and footers — for leftover chevron markers, the tell-tale of a field that was
+inserted in Word but never populated. It reports rather than fails, so it never blocks a
+legitimate run. It catches unfilled `«chevron»` fields, not gaps that render as blank underscores.
+
+**Spreadsheet-driven runner.** `run_from_sheet.py` reads a record straight from the intake
+spreadsheet, builds the JSON the generator expects, validates it, and dispatches to the right
+generator — replacing the hand-built JSON intake that had drifted from the live schema. It
+handles the sheets' real-world quirks: the Pte Ltd sheet has no capital columns so it defaults to
+SGD 1,000 / 1,000 ordinary shares and says so; a company with no shareholder listed is assumed to
+be owned by its first director; pass type is inferred from the ID pattern; the SP sheet's address
+cell, which in one row held the SSIC description by mistake, falls back to the AW registered
+address with a warning.
+
+Validation was added: Pte Ltd requires a company name and at least one director, warns on a blank
+SSIC, and warns when there is no Singapore-resident director and no nominee. Sole proprietorship
+requires a company name, owner name and owner ID.
+
+**Automatic RORC detection.** Registrable controllers are now derived on every run and never
+entered by hand: any shareholder holding **25% or more** of the shares, boundary inclusive.
+`derive_controllers()` computes them from the shareholder list and pulls nationality from the
+matching director. The intake form's manual "Registrable controllers" section was replaced by a
+live read-only preview. Verified against a mixed 30 / 25 / 20 / 25 holding: exactly three
+controllers, the 20% holder correctly excluded and both 25% holders included.
+
+Also this month: the sole-proprietorship flow was added to the intake form (12:55), and the
+skill was flattened and re-packaged with the templates bundled in `assets/` so it runs
+self-contained.
+
+---
+
+## 7 July 2026 — first sole-proprietorship pack
+
+The first SP sample pack was generated — Engagement Letter and Sole Proprietorship Information
+Form for `NATURAL GENIUS ACADEMY`, produced by `generate_sp.py` against the then-current
+`pack-sp` templates.
+
+---
+
+## 19 June 2026 — the audit
+
+A full audit of the bundled skill: static review of `SKILL.md`, `generate.py`, `merge_engine.py`
+and the reference files, then twelve input scenarios run through the generator against the real
+templates and the live intake spreadsheet, with rendered output inspected field by field.
+
+The verdict: solid for the happy path it was built for, but **badly out of sync with the workflow
+around it**. Three findings were severe enough to block trusting the output without manual
+review.
+
+- **C1 — the live spreadsheet schema no longer matched the generator.** The sheet had moved to the
+  unified 43-column schema (`Pack_Ref`, `SSIC_Primary`, `Financial_Year_End_DDMMM`,
+  `Registered_Office_Address`, …) while the generator and templates still consumed the legacy
+  names, and `SKILL.md`'s paste order was the old 21-column one.
+- **C2 — unmatched fields silently rendered the previous client's data.** The most dangerous
+  behaviour in the system. When a MERGEFIELD was absent from the values, the merge engine left the
+  template's **cached result text** untouched — no blank, no flag, no error. A test run produced a
+  First Director's Resolution showing SSIC *47213 — RETAIL SALE OF CONFECTIONERY AND BAKERY* and
+  *"the paid up capital of the Company be SGD 1.00"*, both leftovers from a previous sample. The
+  document looked finished and plausible, and was wrong. **This finding is why the whole system
+  now uses literal `«Field»` markers instead of MERGEFIELDs.**
+- **C3 — numeric inputs crashed three of eight documents** and emitted a partial pack.
+
+High-severity findings: the generator contradicted its own codified house rules on document
+order and share-allotment language (H1); the `Pack_Ref` system was documented but entirely
+unimplemented (H2); the carefully computed first FYE reached no document, because the template
+used plain underscores rather than a merge field (H3); and an unknown secretary kept Loo Yun
+Haw's NRIC on a consent form bearing someone else's name (H4). Medium findings covered unenforced
+required fields, the unenforced local-director rule, unhandled multi-shareholder and corporate
+shareholder cases, and no rollback on partial failure.
+
+C3 and C2 were closed in July. C1 and H1 were closed by the August move to master-pack-driven
+generation. **H4 remains open.**
+
+---
+
+## 16 June 2026 — the skill takes shape
+
+The `incorp-doc-generator` skill was packaged with the master pack, the intake spreadsheet, the
+consolidation plan, the three reference files, and the first `generate.py` and `merge_engine.py`.
+A 129 KB bundle — the templates were not yet embedded. The whole project state at this point is
+preserved in `Templates 1\`.
+
+---
+
+## 7 June 2026 — browser engine
+
+`engine/web/browser_engine.js` — the first attempt at running the merge in the browser, the
+ancestor of today's intake form.
+
+---
+
+## 20–29 May 2026 — the beginning
+
+The GCCS and AW templates were consolidated into a single unified pack, `AW Master Incorp
+Template Pack.docx`, with a written clause-by-clause plan explaining why each document was
+chosen. The house rules were codified at the same time:
+
+- **The FYE rule.** The first financial year end is the last day of the month immediately
+  preceding the month of incorporation, in the calendar year following incorporation. Incorporate
+  on 18 May 2026 and the first FYE is 30 April 2027, recurring every 30 April.
+- **The Engagement Letter covers Corporate Secretarial and Registered Office services only.** It
+  must not contain a nominee director clause — that is governed by a separate Nominee Director
+  Agreement. The two are issued together when a nominee is required, but never merged.
+- **All share-allotment language is excluded from the incorporation pack.** The subscriber's
+  initial shares are registered with ACRA at incorporation by virtue of the Constitution; there
+  is no need to allot them again in a resolution. Later allotments use the separate
+  per-transaction templates.
+
+`Incorp_Document_Generator_v2.0.0.html` — the original single-file generator — and the first
+`Data - Pte Ltd Incorp.xlsx` intake spreadsheet date from 20 May. The first sample packs (`ACME
+PTE. LTD.`, then `ARTEMIS VENTURES PTE. LTD.` on 29 May) were generated against them.
+
+---
+
+## Still open
+
+Carried forward, not yet fixed. Detail in `ARCHITECTURE.md` §10.
+
+| | Issue |
+|---|---|
+| 1 | The two engines disagree at exactly 25%: the form says registrable, the skill says not. The form is right. |
+| 2 | `incorp-doc-generator.skill` (unsuffixed) is older than the newest dated build. |
+| 3 | `SKILL.md` still carries a legacy tail describing the pre-master-pack flow. |
+| 4 | Dead leftover-scrubbing constants remain in the intake form. |
+| 5 | Documents 09–12 are produced by the intake form only. |
+| 6 | The nominee director signs the resolutions but gets no Form 45 of their own. |
+| 7 | Control-based registrable controllers are not detected — only shareholding is tested. |
+| 8 | Multi-code SSIC renders on one line. |
+| 9 | Saved intakes live in one browser on one machine. |
+| 10 | Unknown secretary keeps the template's NRIC on Form 45B *(audit finding H4, June 2026)*. |
