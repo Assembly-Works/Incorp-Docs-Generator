@@ -8,6 +8,43 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 29 October 2026 — Form 45 and 45B brought up to ACRA's current prescribed text; CDD clause
+
+ACRA amended **Form 45** with effect from 6 May 2026 (s154(1)(a)(iii) commenced the same day):
+a new non-disqualification limb for convictions under ss 50–55A of the Corruption, Drug
+Trafficking and Other Serious Crimes (Confiscation of Benefits) Act 1992, and a new paragraph
+(bc) in which the director acknowledges their statutory obligations and undertakes to use the
+company only for legitimate purposes. The pack's Form 45 turned out to be several revisions
+older than that — no LLP / VCC Act limbs, no SFA items, no (ba) registered-CSP nominee item, no
+(bb) EP item, no interpreter option — so section B was rebuilt from the prescribed text rather
+than patched. **Form 45B** was likewise brought to the 9 June 2025 version, which adds the
+s155B no-debarment statement, and now carries the † note on paragraph 2.
+
+The text was taken from ACRA's own PDFs (the Form 45 PDF is a scan; it was OCR'd in the browser
+and proof-read against the announcement). The merge fields are unchanged (`Director_*`,
+`Secretary_*`, `Company_Name`, `Company_UEN`), so the generator's merge code needed no change.
+
+Also added: a **customer due diligence clause** in both engagement letters (two bullets under
+"Responsibilities of the Client" in section A; a new section 5 in SP-A, Acceptance renumbered
+to 6), reflecting the firm's obligations as a registered corporate service provider under the
+Corporate Service Providers Act 2024.
+
+**Mechanics.** Two idempotent scripts, `tools/update_consent_forms.py` and
+`tools/update_engagement_cdd.py`, rewrite the paragraph spans in `Templates 2\AW Master Incorp
+Template Pack.docx`, `Templates\AW Master Incorp Template Pack.docx`, the A / B / C / SP-A
+section files, and re-embed those sections into `Incorporation Docs Generator.html`. Section
+breaks, headers and footers are untouched. Rendered through LibreOffice: Form 45 is four pages,
+Form 45B one page, the engagement letters keep their previous page counts. Headless Chromium
+loads the generator with no console errors and decodes the new sections with the expected
+markers. `Templates/pack/` (legacy engine) was deliberately left alone. Prior file:
+`Incorporation Docs Generator (backup pre-form45 2026-10-29).html`.
+
+README gains a "Statutory forms: the versions in use" section; the stale "nominee gets no Form
+45" limitation (the generator has issued one since the nominee work) is replaced by the real
+limitation — items (ba) / (bb) are not struck automatically.
+
+---
+
 ## 27 October 2026 — registers and first certificates print with the signing pack
 
 Joey's practice is to prepare the whole pack in one sitting and lodge with ACRA afterwards, so

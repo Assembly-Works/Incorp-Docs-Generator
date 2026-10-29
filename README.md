@@ -165,6 +165,33 @@ produces last month's document.
 
 ---
 
+## Statutory forms: the versions in use
+
+Form 45 and Form 45B are **prescribed forms** (Companies Regulations, Second Schedule), so their
+wording is ACRA's, not ours. The pack reproduces the current text with merge fields added:
+
+| Form | Version reproduced | Where it lives |
+|---|---|---|
+| 45 — Consent to act as Director and Statement of Non-disqualification | **6 May 2026** (adds the CDSA 1992 money-laundering conviction limb and the (bc) legitimate-use undertaking; carries the LLP / VCC / SFA limbs and the (ba) CSP-nominee and (bb) EP items) | Section B of the master pack, `B - Form 45 …docx`, embedded in the generator |
+| 45B — Consent to act as Secretary | **9 June 2025** (adds the s155B no-debarment statement) | Section C, `C - Form 45B …docx`, embedded in the generator |
+
+ACRA amends these without much notice — the 6 May 2026 change coincided with s154(1)(a)(iii)
+commencing. **Check [ACRA's forms page](https://www.acra.gov.sg/resources/guides-forms/registering-a-local-company-in-singapore-forms-templates/)
+before each quarter's first incorporation.** When a form changes, update the text in
+`tools/update_consent_forms.py` and run it: it rewrites both master packs, the B and C section
+files and the embedded copies in the generator in one pass, and it is safe to re-run.
+
+The engagement letters (sections A and SP-A) carry a customer due diligence clause reflecting
+Assembly Works' obligations as a corporate service provider registered under the Corporate
+Service Providers Act 2024 (in force 9 June 2025). `tools/update_engagement_cdd.py` is the script
+that inserted it and is the place to amend it.
+
+`Templates/pack/` still holds the **retired** per-document templates for the legacy Python
+engine. Their Form 45 / 45B are the pre-2025 wording and are not maintained — do not generate
+a client pack from them.
+
+---
+
 ## When something goes wrong
 
 | Symptom | What's happening |
@@ -187,9 +214,11 @@ Real, current, and worth knowing before they surprise you.
   shareholder at *exactly* 25% as registrable; the Claude skill currently requires *more than*
   25%. For a holder at exactly 25% the form issues a RORC notice and the skill does not. The form
   matches the house rule. **If a shareholding lands on exactly 25%, use the form.**
-- **The nominee director gets no Form 45 of their own.** They're named in and sign the
-  resolutions, but Form 45s come from the directors list only. Check AW has a standing consent
-  on file.
+- **Form 45 items (ba) and (bb) are not struck automatically.** Every director — the nominee
+  included — gets a Form 45 in document 02. The prescribed form carries two starred items
+  that apply only to some signers: (ba) nominee director provided by a registered CSP, and
+  (bb) Employment Pass holder with MOM permission. The signer deletes whichever does not
+  apply; the generator does not yet do it for them.
 - **Multi-code SSIC renders on one line.** The data is correct; the line break isn't.
 - **Documents 09–12 are intake-form-only** (share certificates and the three registers).
 - **Control-based registrable controllers aren't detected** — only shareholding is tested.
