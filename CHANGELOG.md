@@ -8,6 +8,185 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 27 October 2026 — registers and first certificates print with the signing pack
+
+Joey's practice is to prepare the whole pack in one sitting and lodge with ACRA afterwards, so
+Part 1's "Generate documents" now also prints the Register of Registrable Controllers, the
+Register of Nominee Directors / Nominee Shareholders (where the intake has one) and the first
+share certificates, beside documents 01–06. The UEN and the incorporation / "date became" dates
+print as underline blanks to complete by hand once ACRA's confirmation is in; the status line
+lists `Company_UEN` and `Date_of_Incorporation` among the blanks.
+
+**How it works:** Part 2 exports `window.AW_PREPRINT(data, ref)`, which runs the same register
+builders, the same book layout and the same certificate template as the set-up run, on a copy of
+the intake with the UEN and dates blanked. The register book (07, xlsx) is *not* written here —
+it is still built on the "After incorporation" tab once the UEN is known, and that run writes the
+same file names (08–10 and `Share Certificates No …`), so the finished copies replace the blank
+ones. The company's row stays at *pack out* until then. Part 2 is otherwise unchanged.
+
+Verified headless (Playwright): a two-shareholder intake downloads 01–06 + 08 + certificates +
+particulars; the register header reads `UEN: ______________`, no «markers» survive, the
+particulars JSON still carries an empty UEN; the Part 2 set-up with a keyed UEN and date still
+builds the seven-sheet book. Prior file: `Incorporation Docs Generator (backup pre-preprint
+2026-10-27).html`.
+
+## 22 October 2026 — the RORC notice is pre-filled again, and checked against ACRA's prescribed form
+
+Joey asked for the pack to be re-checked against current ACRA requirements and for the Notice of
+Registrable Controller to be populated by the generator. Since 17 Sep the notice had printed
+tables 1(a)/1(b) as blank lines because Joey's new `F - RORC Notice.docx` carried no `«RC_*»` /
+`«RCE_*»` markers — the data was being computed and thrown away.
+
+**Template F (Joey's layout kept, four changes):** every value cell in tables 1(a) and 1(b) now
+carries its marker, so the controller's own table is pre-filled and the other table prints as
+blank lines, as before 17 Sep · an **Aliases (if any)** row added to 1(a) — item 1(a)(ii) of
+ACRA's prescribed form, which the template lacked (`«RC_Aliases»`, no intake field, so it prints
+as a blank line for the addressee) · **item 2** of the prescribed form added (does the addressee
+know of any other registrable controller — Yes/No, particulars on a separate sheet) · the reply
+line now reads *to «Company_Name» at «Registered_Office_Address», or by email to
+corpsec@assemblyworks.co* — the prescribed form sends the reply to the company's address, and it
+used to print the company's name with nowhere to send it. The 1(b) jurisdiction cell prints
+*Singapore — Companies Act 1967* for a Singapore holder (the row asks for the statute too). Prior
+template in `Templates 2\Archive\F - RORC Notice (pre-fill 2026-10-22).docx`.
+
+**Form 45 (B):** clause (iv) no longer refers to "5 years preceding 12th November 1993" — a
+fossil from the 1993 statutory form — but to the 5 years preceding the statement; a new clause
+(vii) covers s155A (3 or more companies struck off within 5 years) and s155B debarment, which
+ACRA's current disqualification list includes and the form did not; the closing clause is now
+(viii). **Form 45B (C):** `Legal Profession Act (Cap. 161)` → `Legal Profession Act 1966`,
+`Accountants Act (Cap. 2)` → `Accountants Act 2004` (2020 Rev Ed short titles). Prior templates in
+`Templates 2\Archive\`. All three re-embedded in `window.TEMPLATES`; backup of the tool at
+`Incorporation Docs Generator (backup pre-rorc-fill 2026-10-22).html`.
+
+**Checked and left alone:** s173C(a)/(b) consent references, s161 allotment authority, s171(1AA)
+secretary qualifications, s386AB/AC/AG citations, "Companies Act 1967" naming, the 25%-or-more
+controller test, the no-controller amber warning. **Still out of sync, flagged not fixed:**
+section F inside `AW Master Incorp Template Pack.docx` is still the old notice; the packaged
+skill is still behind.
+
+**Verified** (Playwright + Chromium against the live file): individual 70% + corporate 30% →
+two notices, 1(a) filled for the individual and 1(b) for the company, no `«marker»` survives in
+any document · five holders at 20% → five documents and the amber warning · Form 45 prints (iv),
+(vii), (viii) as intended · Form 45B prints the new short titles. Samples in `Generated\_samples`.
+
+---
+
+## 17 September 2026 (later still) — document 00 dropped, templates folder reconciled
+
+**`00 - Confirmation of Particulars` is no longer produced**, on Joey's instruction. The pack is
+now `01`-`06` plus `Company Particulars (COMPANY).json`. `buildConfirmation()` is left in the
+file, unused: restoring the document is three lines, and the pack's numbering never depended on
+it — 00 sat above the signing pack precisely so it could be added or removed without renumbering
+anything. `AW Master Incorp Template Pack.docx` has no 00 section and never did (it starts at
+SECTION A), so nothing was removed from the pack itself. `ARCHITECTURE.md` updated.
+
+**Templates 2 reconciled with the tool.** All ten templates the generator embeds were hashed
+against the folder and are **byte-identical**: A-H, SP-A, SP-B. Nothing needed rewriting. Note
+that `Share Certificate Template Data.docx` is no longer an embedded template at all — Part 2
+builds certificates programmatically — so it sits there as reference only.
+
+A stale `Incorporation Intake Form.html` (4 Sep, the superseded pre-merge tool) was sitting in
+Templates 2 where someone could open it instead of the live file. Moved to
+`Templates 2\Archive\Incorporation Intake Form (superseded, do not use 2026-09-17).html`. The
+live tool stays in the project root and is not copied here — two live copies is how the intake
+form and the share tool drifted apart in the first place.
+
+**Still out of sync, flagged not fixed:** section F inside `AW Master Incorp Template Pack.docx`
+is the old RORC notice; the standalone `F - RORC Notice.docx` is Joey's new one.
+
+**Verified** (Playwright + Chromium, four scenarios, all green): the pack is 01-06 with no 00 ·
+numbering otherwise untouched · commas in the share fields still give 7000/3000 and two RORC
+notices · five holders at 20% still give the amber no-controller warning · a blank share count
+still stops generation · no `«marker»` survives in any document.
+
+---
+
+## 17 September 2026 (later) — a comma emptied the whole pack
+
+Joey ran the generator on a real company and got no RORC notice, and resolutions that allotted
+**0 shares**. One cause, not two.
+
+`collect()` read the share count as `Number(val(r,'s_shares'))`. `Number("7,000")` is `NaN`, so
+every shareholder arrived at the document builders holding **0 shares**. From there: the allottee
+tables printed 0, the total fell back to the sum of zeros, `deriveControllers` divided by a total
+of 0, nobody reached 25%, and document 06 was skipped — correctly, on data that was wrong three
+steps earlier.
+
+**What made it invisible.** The form already had `numOf()`, which strips commas, and section 5's
+banner and the section 6 preview both used it, so the screen read "✓ Shares and paid-up capital
+agree with the totals in section 1" and listed both controllers at 70% and 30% while `collect()`
+was returning zeros. Two parsers for one field, disagreeing. `parseInt("7,000")` is 7, which is
+why the preview's percentages still looked right.
+
+**Fixed:** one parser. `numOf` and a new `numStr` are exported on `window` and used by
+`collect()` (shareholder shares, the section 1 total, nominee-shareholder shares),
+`deriveControllers`, and the RORC preview outside the closure. **Any future numeric field that a
+person types must go through `numOf` — never `Number()` or `parseInt()` on a raw input value.**
+
+**New hard stop:** a named shareholder whose share count will not parse, or is zero, now blocks
+generation and names the shareholder. A resolution allotting nothing is not a document worth
+producing. The stop message was reworded — it claimed section 5 exceeded section 1, which is now
+only one of the reasons it can fire.
+
+**Joey's RORC notice template adopted.** `Templates 2\F - RORC Notice.docx` replaced with the
+file he supplied and re-embedded in `window.TEMPLATES`; the old one is in
+`Templates 2\Archive\F - RORC Notice (superseded 2026-09-17).docx`. Its four markers
+(`Controller_Name`, `Company_Name`, `Notice_Date`, `Secretary_Name`) all resolve from `base`.
+**Two consequences, both flagged to Joey:** it carries no `«RC_*»` / `«RCE_*»` markers, so tables
+1(a) and 1(b) print blank for the addressee to complete — the 26 Aug pre-fill is gone; and its
+reply line reads "Please send your reply to «Company_Name»", which prints the company's name
+rather than corpsec@assemblyworks.co. Section F of `AW Master Incorp Template Pack.docx` now
+differs from the standalone F.
+
+**Verified** (Playwright + Chromium, four scenarios, all green): commas in the share fields now
+produce 7000/3000 and two RORC notices · plain numbers unchanged · five holders at 20% still
+produce six documents and yesterday's amber warning · a blank share count stops generation and
+names the shareholder · no `«marker»` survives in any document in any scenario.
+
+**Found, not changed:** the same holding prints as `7,000` in document 00 and `7000` in document
+05's allottee table, and paid-up amounts print raw (`SGD 7000.00`) in both. Awaiting Joey.
+
+---
+
+## 17 September 2026 — the RORC notice stops going missing quietly
+
+Document **06 - RORC Notices** is produced from the registrable controllers the form derives from
+the shareholdings, one notice per controller. When nobody reaches 25% there is no controller to
+write to, so the document was skipped — correctly — but the only trace was a `console.warn`. The
+status line read "Generated 6 documents" and nothing said which one was absent or why.
+
+That is the case that matters most. Control does not only come from shares: a voting or
+shareholders' agreement, significant influence over the board, or whoever sits above a corporate
+shareholder all make someone a registrable controller, and none of them are visible to the
+arithmetic. Section 386AG turns on reasonable grounds to believe, not on the shareholding. A
+silently missing document 06 is the one place this tool could let a 2-business-day lodgement
+deadline pass unnoticed.
+
+**What changed:**
+
+- `generatePack` carries a `rorcNone` flag, raised where the notice is skipped, and the status
+  line now says in amber that document 06 is missing on purpose, why, what else to check, and
+  that a company with no controller must still keep a register saying so.
+- Section 6's preview banner turns **amber** instead of green when no shareholder reaches 25%,
+  and says no notice will be generated rather than only "add shareholders in section 5".
+- The footnote `buildRORC` prints on the Register of Registrable Controllers said "**more than**
+  25% of the shares or voting rights" while `deriveControllers` uses **25% or more** — the house
+  rule confirmed 19 July 2026. The register now matches the rule the tool applies. Note that
+  `engine/generate.py` still gates on `> 25%`, so the packaged skill and the form still disagree
+  at exactly 25%.
+
+Exact-string replacements that fail loudly, as usual. Backup:
+`Incorporation Docs Generator (backup pre-rorc-warning 2026-09-17).html`.
+
+**Verified** (Playwright + Chromium, against the live file): two individuals 70/30 still produce
+two notices with table 1(a) pre-filled and 1(b) blank · a corporate holder at 100% produces one
+with 1(b) filled and 1(a) blank · "date on which you became a controller" fills from the
+incorporation date · five holders at 20% produce six documents **and** the new amber warning ·
+the preview banner is amber with no controller and green with one · the register footnote prints
+"25% or more". The three producing scenarios came out byte-identical to before the change.
+
+---
+
 ## 4 September 2026 — the nominee registers stop being typed
 
 Until today only two of the four registers were event-driven. The certificate register was

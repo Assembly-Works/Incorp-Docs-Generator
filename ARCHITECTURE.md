@@ -308,7 +308,7 @@ Live:
 | `Templates 2\test_*.py` | Test harnesses |
 | `Templates 2\Archive\` | Dated pre-change copies of the templates |
 | `incorp-doc-generator (<label> <date>).skill` | Packaged builds of Engine B |
-| `Generated\` | Output; `_samples\` holds reference packs. Document `00 - Confirmation of Particulars` is authored from scratch by the form, not from the master pack |
+| `Generated\` | Output; `_samples\` holds reference packs. The pack is `01`-`06`; document `00 - Confirmation of Particulars` was dropped on 17 Sep 2026 (its builder is still in the file, unused) |
 
 History — kept for reference, not used:
 

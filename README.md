@@ -105,6 +105,9 @@ them by hand — but it's worth knowing what to expect.
 - **Body text is justified.** Arial 11, navy headings, `ASSEMBLY WORKS` in the header.
 - **Dates.** The engagement letter, nominee agreement and RORC notice are dated the day you
   generate. Incorporation date, UEN and financial year end stay blank until ACRA assigns them.
+  The registers (08–10) and the first share certificates are printed with the pack too, UEN and
+  dates as blank lines; the live register book and the finished copies come from the "After
+  incorporation" tab once the UEN is through.
 - **The nominee director signs the resolutions only** (05 and 06) and is named in the resolution
   body. Every other document is signed by a substantive director — the Engagement Letter's
   acceptance block names the first non-nominee director. The nominee is AW's own appointee, so
