@@ -22,17 +22,17 @@ ROOT = Path(__file__).resolve().parent.parent
 DRY = "--dry-run" in sys.argv
 
 DOCX_TARGETS = [
-    "Templates 2/AW Master Incorp Template Pack.docx",
-    "Templates 2/B - Form 45 - Consent to act as Director.docx",
-    "Templates 2/C - Form 45B - Consent to act as Secretary.docx",
+    "Client Documents by Stage/AW Master Incorp Template Pack.docx",
+    "Client Documents by Stage/2 - Confirmation and signing pack (before lodging with ACRA)/B - Form 45 - Consent to act as Director.docx",
+    "Client Documents by Stage/2 - Confirmation and signing pack (before lodging with ACRA)/C - Form 45B - Consent to act as Secretary.docx",
     "Templates/AW Master Incorp Template Pack.docx",
     # Templates/pack/* (legacy Python-engine templates) are deliberately NOT touched: they are
     # scanned-layout documents with a different structure and the engine that reads them is retired.
 ]
 HTML_TARGET = "Incorporation Docs Generator.html"
 HTML_EMBEDS = {
-    "B - Form 45 - Consent to act as Director.docx": "Templates 2/B - Form 45 - Consent to act as Director.docx",
-    "C - Form 45B - Consent to act as Secretary.docx": "Templates 2/C - Form 45B - Consent to act as Secretary.docx",
+    "B - Form 45 - Consent to act as Director.docx": "Client Documents by Stage/2 - Confirmation and signing pack (before lodging with ACRA)/B - Form 45 - Consent to act as Director.docx",
+    "C - Form 45B - Consent to act as Secretary.docx": "Client Documents by Stage/2 - Confirmation and signing pack (before lodging with ACRA)/C - Form 45B - Consent to act as Secretary.docx",
 }
 
 RPR = ('<w:rPr><w:rFonts w:ascii="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman" w:hAnsi="Times New Roman"/>'

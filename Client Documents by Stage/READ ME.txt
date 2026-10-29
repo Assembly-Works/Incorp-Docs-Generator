@@ -1,2 +1,17 @@
-Client documents by stage of incorporation — copies cut from Templates 2 by tools/build_stage_folders.py.
-Do not edit here: edit the master pack / CIF masters and re-run the script.
+The templates, laid out by stage of the incorporation. These ARE the originals (moved here from
+Templates 2 on 29 Oct 2026): the generator embeds the lettered sections from these files and every
+tool in tools/ reads and writes them here.
+
+AW Master Incorp Template Pack.docx — the single source of truth for sections A-H. Edit it, then
+re-sync the sections and the generator (see README "Changing the wording of a document").
+
+1 - Onboarding and KYC             CIFs (EN / ZH) — Individual, New Incorporation, Overseas Corporate;
+                                   _bilingual masters/ (edit these, then run tools/split_cif_languages.py);
+                                   Full (Artemis, internal)/ (the officer versions with the internal sections)
+2 - Confirmation and signing pack  A Engagement Letter, B Form 45, C Form 45B, D Nominee Director Agreement, F RORC Notice
+                                   (00 Confirmation of Particulars and the pre-printed registers are built by the generator)
+3 - Post-incorporation             E First Directors' Resolution, G Director's Resolution, H Member's Resolution,
+                                   Share Certificate Template Data (reference for the certificate layout)
+Sole proprietorship                SP-A Engagement Letter, SP-B Information Form (+ the Individual CIF from stage 1)
+Existing company                   CIF - Local Company (Existing Company) (EN / ZH) (+ Individual CIF, A and C from the stages above)
+_archive                           dated pre-change copies (git-ignored)

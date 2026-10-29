@@ -8,6 +8,19 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 29 October 2026 (evening) — templates live in their stage folders
+
+On Joey's instruction the originals moved out of `Templates 2` into `Client Documents by Stage\`: the master pack at the
+top; A, B, C, D, F under *2 - Confirmation and signing pack*; E, G, H and the certificate reference under
+*3 - Post-incorporation*; SP-A / SP-B under *Sole proprietorship*; the CIFs (EN / ZH, their bilingual
+masters and the internal full set) under *1 - Onboarding and KYC*, the Existing Company CIF under its own
+folder. `Templates 2` is gone; its test harnesses are in `tools/tests/`, its Archive in `_archive/`
+(git-ignored). Every tool re-pointed (`apply_house_style`, `update_consent_forms`, `update_engagement_cdd`,
+`split_cif_languages`, `update_cif_fields`); `build_stage_folders.py` retired. The generator is unchanged —
+it embeds the sections, it does not read the folder at run time.
+
+---
+
 ## 29 October 2026 (later) — house style, single-language CIFs, CRM pre-fill
 
 **Times New Roman, justified, everywhere.** `tools/apply_house_style.py` rewrote both master

@@ -5,7 +5,7 @@ Rows are cloned from an existing label/value row of the same table (so fonts, sh
 and the bilingual label layout are kept) and inserted after an anchor row found by its English
 label. Idempotent: a row whose English label already exists is not inserted twice.
 
-Targets: the bilingual masters under `Templates 2/Client Information Form/_bilingual masters/`;
+Targets: the bilingual masters under `Client Documents by Stage/1 - Onboarding and KYC (before anything else)/_bilingual masters/`;
 re-run tools/split_cif_languages.py afterwards to regenerate the EN / ZH forms. Usage: python3 tools/update_cif_fields.py [--dry-run]
 """
 import io, re, sys, zipfile, html
@@ -141,7 +141,7 @@ def update_existing(xml):
     ], "Name & Country of Ultimate Holding Company"); n += k
     return xml, n
 
-CF = "Templates 2/Client Information Form/_bilingual masters"
+CF = "Client Documents by Stage/1 - Onboarding and KYC (before anything else)/_bilingual masters"
 TARGETS = [
     (f"{CF}/CIF - Individual.docx", update_individual),
     (f"{CF}/Full (Artemis)/CIF - Individual.docx", update_individual),

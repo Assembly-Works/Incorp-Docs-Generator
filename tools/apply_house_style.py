@@ -19,12 +19,12 @@ DRY = "--dry-run" in sys.argv
 FONT = "Times New Roman"
 
 DEFAULT_TARGETS = [
-    "Templates 2/AW Master Incorp Template Pack.docx", "Templates/AW Master Incorp Template Pack.docx",
-    "Templates 2/A - Engagement Letter.docx", "Templates 2/B - Form 45 - Consent to act as Director.docx",
-    "Templates 2/C - Form 45B - Consent to act as Secretary.docx", "Templates 2/D - Nominee Director Agreement.docx",
-    "Templates 2/E - First Directors' Resolution.docx", "Templates 2/F - RORC Notice.docx",
-    "Templates 2/G - Director's Resolution.docx", "Templates 2/H - Member's Resolution.docx",
-    "Templates 2/SP-A - Engagement Letter.docx", "Templates 2/SP-B - Sole Proprietorship Information Form.docx",
+    "Client Documents by Stage/AW Master Incorp Template Pack.docx", "Templates/AW Master Incorp Template Pack.docx",
+    "Client Documents by Stage/2 - Confirmation and signing pack (before lodging with ACRA)/A - Engagement Letter.docx", "Client Documents by Stage/2 - Confirmation and signing pack (before lodging with ACRA)/B - Form 45 - Consent to act as Director.docx",
+    "Client Documents by Stage/2 - Confirmation and signing pack (before lodging with ACRA)/C - Form 45B - Consent to act as Secretary.docx", "Client Documents by Stage/2 - Confirmation and signing pack (before lodging with ACRA)/D - Nominee Director Agreement.docx",
+    "Client Documents by Stage/3 - Post-incorporation (once ACRA issues the UEN)/E - First Directors' Resolution.docx", "Client Documents by Stage/2 - Confirmation and signing pack (before lodging with ACRA)/F - RORC Notice.docx",
+    "Client Documents by Stage/3 - Post-incorporation (once ACRA issues the UEN)/G - Director's Resolution.docx", "Client Documents by Stage/3 - Post-incorporation (once ACRA issues the UEN)/H - Member's Resolution.docx",
+    "Client Documents by Stage/Sole proprietorship/SP-A - Engagement Letter.docx", "Client Documents by Stage/Sole proprietorship/SP-B - Sole Proprietorship Information Form.docx",
 ]
 
 def fix_fonts(xml):

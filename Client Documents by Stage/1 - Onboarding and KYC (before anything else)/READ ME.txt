@@ -1,5 +1,8 @@
-Send: one New Incorporation CIF per company (signed by the authorised person); one Individual CIF per
-director, shareholder, beneficial owner and nominee's authorised person; one Overseas Corporate Shareholder
-CIF per foreign corporate shareholder. EN or ZH — the client's choice. Ask for: NRIC/passport copies,
-proof of address for non-residents, and for a corporate shareholder its certificate of incorporation,
-constitution, registers and structure chart. Nothing moves to stage 2 until Artemis screening clears.
+Send: one New Incorporation CIF per company (signed by the authorised person); one Individual CIF per director,
+shareholder, beneficial owner and nominee's authorised person; one Overseas Corporate Shareholder CIF per foreign
+corporate shareholder. EN or ZH — the client's choice. Ask for: NRIC/passport copies, proof of address for
+non-residents, and for a corporate shareholder its certificate of incorporation, constitution, registers and
+structure chart. Nothing moves to stage 2 until Artemis screening clears.
+
+Edit the forms in _bilingual masters/ then run tools/split_cif_languages.py and tools/apply_house_style.py —
+never edit an (EN) / (ZH) file directly.

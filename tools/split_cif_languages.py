@@ -13,8 +13,9 @@ Also writes tools/cif_labels_zh.json — Chinese label → English label — so 
 can read a completed Chinese form with the same mapping.
 
 Usage: python3 tools/split_cif_languages.py [--dry-run]
-Reads the bilingual masters in "_bilingual masters/" and writes "<name> (EN).docx" / "(ZH).docx" into the
-client-facing folder (and "Full (Artemis, internal)/" for the full set). Run tools/apply_house_style.py on
+Reads the bilingual masters in "1 - Onboarding and KYC/_bilingual masters/" and writes "<name> (EN).docx" /
+"(ZH).docx" into the stage folders (New Incorporation goes to stage 1 as the client-facing form; the rest of
+the full set to "Full (Artemis, internal)/"). Run tools/apply_house_style.py on
 the outputs afterwards. Masters are left alone.
 """
 import io, json, re, sys, zipfile, html
@@ -24,16 +25,18 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parent.parent
 DRY = "--dry-run" in sys.argv
 
-CF = "Templates 2/Client Information Form"
+S1 = "Client Documents by Stage/1 - Onboarding and KYC (before anything else)"
+EX = "Client Documents by Stage/Existing company taking up our services"
+M = f"{S1}/_bilingual masters"
 # (bilingual master, output folder)
 SOURCES = [
-    (f"{CF}/_bilingual masters/CIF - Individual.docx", CF),
-    (f"{CF}/_bilingual masters/CIF - Local Company (Existing Company).docx", CF),
-    (f"{CF}/_bilingual masters/CIF - Overseas Corporate Shareholder.docx", CF),
-    (f"{CF}/_bilingual masters/Full (Artemis)/CIF - Individual.docx", f"{CF}/Full (Artemis, internal)"),
-    (f"{CF}/_bilingual masters/Full (Artemis)/CIF - Local Company (New Incorporation).docx", f"{CF}/Full (Artemis, internal)"),
-    (f"{CF}/_bilingual masters/Full (Artemis)/CIF - Local Company (Existing Company).docx", f"{CF}/Full (Artemis, internal)"),
-    (f"{CF}/_bilingual masters/Full (Artemis)/CIF - Overseas Corporate Shareholder.docx", f"{CF}/Full (Artemis, internal)"),
+    (f"{M}/CIF - Individual.docx", S1),
+    (f"{M}/CIF - Overseas Corporate Shareholder.docx", S1),
+    (f"{M}/CIF - Local Company (Existing Company).docx", EX),
+    (f"{M}/Full (Artemis)/CIF - Local Company (New Incorporation).docx", S1),
+    (f"{M}/Full (Artemis)/CIF - Individual.docx", f"{S1}/Full (Artemis, internal)"),
+    (f"{M}/Full (Artemis)/CIF - Local Company (Existing Company).docx", f"{S1}/Full (Artemis, internal)"),
+    (f"{M}/Full (Artemis)/CIF - Overseas Corporate Shareholder.docx", f"{S1}/Full (Artemis, internal)"),
 ]
 
 CJK = re.compile(r'[　-〿㐀-䶿一-鿿＀-￯—]')  # incl. ／（） and —

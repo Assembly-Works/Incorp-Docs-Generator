@@ -11,7 +11,7 @@ Skills Backup 2026-08-14/
 engine_backup_pre-improve 2026-07-19/
 Templates/pack/_backup*/
 Templates/pack-sp/_backup*/
-Templates 2/Archive/
+Client Documents by Stage/_archive/
 
 # --- Dated backup snapshots (history lives in git now) ---
 *(backup*

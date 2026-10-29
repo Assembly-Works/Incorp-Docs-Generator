@@ -100,13 +100,13 @@ def reembed(html_path, embeds):
     if not DRY: html_path.write_text(h, encoding="utf-8")
 
 def main():
-    for rel in ["Templates 2/AW Master Incorp Template Pack.docx", "Templates 2/A - Engagement Letter.docx",
+    for rel in ["Client Documents by Stage/AW Master Incorp Template Pack.docx", "Client Documents by Stage/2 - Confirmation and signing pack (before lodging with ACRA)/A - Engagement Letter.docx",
                 "Templates/AW Master Incorp Template Pack.docx"]:
         rewrite(ROOT / rel, update_pte)
-    rewrite(ROOT / "Templates 2/SP-A - Engagement Letter.docx", update_sp)
+    rewrite(ROOT / "Client Documents by Stage/Sole proprietorship/SP-A - Engagement Letter.docx", update_sp)
     reembed(ROOT / "Incorporation Docs Generator.html", {
-        "A - Engagement Letter.docx": "Templates 2/A - Engagement Letter.docx",
-        "SP-A - Engagement Letter.docx": "Templates 2/SP-A - Engagement Letter.docx",
+        "A - Engagement Letter.docx": "Client Documents by Stage/2 - Confirmation and signing pack (before lodging with ACRA)/A - Engagement Letter.docx",
+        "SP-A - Engagement Letter.docx": "Client Documents by Stage/Sole proprietorship/SP-A - Engagement Letter.docx",
     })
 
 if __name__ == "__main__":

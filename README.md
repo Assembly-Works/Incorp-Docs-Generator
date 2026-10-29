@@ -144,8 +144,8 @@ Everything is in the project folder:
 | Item | What it is |
 |---|---|
 | `Incorporation Intake Form.html` | **The form. This is the one you open.** |
-| `Templates 2\` | The live templates — the master pack, the eight lettered sections, and the two SP templates. |
-| `Templates 2\AW Master Incorp Template Pack.docx` | **The single source of truth.** All wording changes start here. |
+| `Client Documents by Stage\` | The live templates, laid out by incorporation stage — the master pack at the top, the lettered sections, SP templates and CIFs in their stage folders (see its READ ME). |
+| `Client Documents by Stage\AW Master Incorp Template Pack.docx` | **The single source of truth.** All wording changes start here. |
 | `Generated\` | Sample output packs, for reference. |
 | `incorp-doc-generator (…).skill` | Packaged builds of the Claude skill. The newest is the one with the latest date in its name. |
 | `Templates\`, `Templates 1\`, `engine\` | Older snapshots. Kept as history; not used. |
@@ -155,7 +155,7 @@ Everything is in the project folder:
 
 ## Changing the wording of a document
 
-**Edit `Templates 2\AW Master Incorp Template Pack.docx` — never the generated output, and never
+**Edit `Client Documents by Stage\AW Master Incorp Template Pack.docx` — never the generated output, and never
 the individual A–H files.** The master pack is the source of truth; everything else is cut from
 it.
 
@@ -199,13 +199,15 @@ The CIFs are **single-language**: each form exists as an English `(EN)` file and
 file (Joey's rule, 29 Oct 2026 — no bilingual forms go to clients).
 
 ```
-Templates 2\Client Information Form\
+Client Documents by Stage\1 - Onboarding and KYC\
     CIF - Individual (EN).docx / (ZH).docx                       ← client-facing set
-    CIF - Local Company (Existing Company) (EN) / (ZH)
+    CIF - Local Company (New Incorporation) (EN) / (ZH)
     CIF - Overseas Corporate Shareholder (EN) / (ZH)
-    Full (Artemis, internal)\   the full forms incl. New Incorporation, with the officer-only
-                                 sections (tax / FATCA, documents checklist, screening conclusion)
+    Full (Artemis, internal)\   the officer versions, with the internal sections
+                                 (tax / FATCA, documents checklist, screening conclusion)
     _bilingual masters\         the authoring copies — edit these, then re-split
+Client Documents by Stage\Existing company taking up our services\
+    CIF - Local Company (Existing Company) (EN) / (ZH)
 ```
 
 **Editing a form:** change the bilingual master, run `python3 tools/update_cif_fields.py` if it
@@ -265,11 +267,10 @@ exactly the masked fields.
 
 ## Client documents by stage
 
-`Client Documents by Stage\` lays the client-facing documents out in sending order — 1 Onboarding and
-KYC, 2 Confirmation and signing pack, 3 Post-incorporation, Sole proprietorship, Existing company —
-each with a READ ME saying who signs what, and "Sample output" sub-folders for the documents the
-generator produces. It is committed so the repo carries it, and rebuilt (not hand-edited): `python3 tools/build_stage_folders.py
---sample "Generated\_samples\<a sample pack>"` rebuilds it from Templates 2 after any change.
+`Client Documents by Stage\` holds the templates themselves in sending order — 1 Onboarding and KYC, 2 Confirmation
+and signing pack, 3 Post-incorporation, Sole proprietorship, Existing company — each with a READ ME saying who
+signs what and what else to send. They are the originals (moved from `Templates 2` on 29 Oct 2026); the generator
+and every tool read them from here.
 
 ---
 

@@ -41,7 +41,7 @@ output**, and that equivalence has to be re-verified every time either side chan
 
 ## 2. The source of truth
 
-`Templates 2\AW Master Incorp Template Pack.docx`
+`Client Documents by Stage\AW Master Incorp Template Pack.docx`
 
 One Word document. Each of the eight pack documents is its own **Word section** (`sectPr`),
 carrying its own headers, footers, numbering and styles. Sections are labelled by a leading
@@ -62,7 +62,7 @@ Note that **F is emitted as 08** — the RORC notices come last in the output ev
 section sits sixth in the pack. That mapping lives in `SECTION_META` in `split_pack.py` and in
 the `PACK` array in the intake form; both must agree.
 
-**Everything else is derived from this file.** The eight standalone `Templates 2\A - … .docx`
+**Everything else is derived from this file.** The eight standalone `Client Documents by Stage\<stage>\A - … .docx`
 through `H - … .docx` are cut from it, and the intake form embeds the same eight sections. Edit
 the master pack, then re-derive. Never edit a derived file directly — it will be overwritten and
 the two engines will drift apart.
@@ -265,7 +265,7 @@ similarity to the rebuilt master pack.
 2. Base64-encode each and replace the `window.TEMPLATES = {...}` object on the first ENGINE
    script line in the HTML. **Keep** `Share Certificate Template Data.docx` and **keep** the
    separate `Object.assign` line that adds the SP templates.
-3. Re-cut the eight standalone `Templates 2\<A–H> - *.docx` from the same split, so the folder
+3. Re-cut the eight standalone `Client Documents by Stage\<stage>\<A–H> - *.docx` from the same split, so the folder
    never drifts from the pack.
 4. **Verify.** Generate from both engines with the same data and diff the paragraph text of
    `document.xml` **plus every header and footer part**. They should be identical
@@ -285,8 +285,8 @@ similarity to the rebuilt master pack.
 
 | Harness | What it covers |
 |---|---|
-| `Templates 2\test_pack_generator.py` | Smoke test: runs the real `generate.py` against the bundled master pack across several scenarios and asserts the grouped output |
-| `Templates 2\test_generator.py` | Hermetic scenario suite (S1–S14): builds synthetic templates in a temp folder, runs the real generator, asserts document counts, filenames, merged values, no surviving markers. Needs no access to the real templates. Exit 0 / 1, CI-suitable |
+| `tools\tests\test_pack_generator.py` | Smoke test: runs the real `generate.py` against the bundled master pack across several scenarios and asserts the grouped output |
+| `tools\tests\test_generator.py` | Hermetic scenario suite (S1–S14): builds synthetic templates in a temp folder, runs the real generator, asserts document counts, filenames, merged values, no surviving markers. Needs no access to the real templates. Exit 0 / 1, CI-suitable |
 | Parity checks | Browser vs Python, document-for-document, headers and footers included. Last recorded: **28/28** for Pte Ltd, **2/2** for SP |
 | History checks | Playwright: fill, close, reopen in the same browser context, `Load`, verify rows and scalars, then generate — output must be unaffected |
 
@@ -303,11 +303,11 @@ Live:
 | Path | Role |
 |---|---|
 | `Incorporation Intake Form.html` | Engine A. The everyday tool |
-| `Templates 2\AW Master Incorp Template Pack.docx` | **Source of truth** |
-| `Templates 2\A – H *.docx` | The eight sections, cut from the pack |
-| `Templates 2\SP-A`, `SP-B` | The two SP templates |
-| `Templates 2\test_*.py` | Test harnesses |
-| `Templates 2\Archive\` | Dated pre-change copies of the templates |
+| `Client Documents by Stage\AW Master Incorp Template Pack.docx` | **Source of truth** |
+| `Client Documents by Stage\<stage>\A – H *.docx` | The eight sections, cut from the pack |
+| `Client Documents by Stage\Sole proprietorship\SP-A`, `SP-B` | The two SP templates |
+| `tools\tests\test_*.py` | Test harnesses |
+| `Client Documents by Stage\_archive\` | Dated pre-change copies of the templates |
 | `incorp-doc-generator (<label> <date>).skill` | Packaged builds of Engine B |
 | `Generated\` | Output; `_samples\` holds reference packs. The pack is `00`-`06` plus the pre-printed registers and certificates; document `00 - Confirmation of Particulars` (dropped 17 Sep 2026) was restored on 29 Oct 2026 as the pre-incorporation confirmation step |
 
