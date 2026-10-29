@@ -67,6 +67,7 @@ shares or resolutions, so none of that applies.
 
 | # | Document | When |
 |---|---|---|
+| 00 | Confirmation of Particulars | Always — the client checks and signs everything that will be keyed into BizFile *before* anything is lodged (restored 29 Oct 2026) |
 | 01 | Engagement Letter | Always |
 | 02 | Form 45 — Consent to act as Director | One per director (`02a`, `02b`, … when there's more than one) |
 | 03 | Form 45B — Consent to act as Secretary | Always |

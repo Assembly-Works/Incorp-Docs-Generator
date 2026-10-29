@@ -2088,7 +2088,7 @@ function buildConfirmation(d,ref){
       ["Class of shares",x.class],
       ["Number of shares held",x.shares?nfmt(x.shares):""],
       ["Paid-up amount for this holding",
-        String(x.amount||"").trim()?`${(x.currency||c.paid_up_currency||"SGD")} ${x.amount}`:""]
+        String(x.amount||"").trim()?`${(x.currency||c.paid_up_currency||"SGD")} ${(a=>isFinite(a)?money2(a):x.amount)(parseFloat(String(x.amount).replace(/[,\s]/g,"")))}`:""]
     ])+para("",{after:80});
   });
   if(shs.length>1)
@@ -2116,6 +2116,12 @@ function buildConfirmation(d,ref){
       ["Residential / registered office address",x.address]
     ])+para("",{after:80});
   });
+  body+=sub("Control other than by shareholding — please answer")+kvTable([
+    ["Does anyone hold 25% or more of the voting rights other than through the shares listed in D?","☐ No      ☐ Yes — name: ______________________________"],
+    ["Does anyone have the right to appoint or remove a majority of the directors?","☐ No      ☐ Yes — name: ______________________________"],
+    ["Does anyone otherwise have significant influence or control over the Company (e.g. under a shareholders' agreement or a trust)?","☐ No      ☐ Yes — name: ______________________________"],
+    ["Does any director or shareholder listed above act on the instructions of, or hold shares for, another person (a nominee)?","☐ No      ☐ Yes — name and nominator: ______________________"]
+  ],[5200,4500])+para("",{after:80});
   body+=gap();
 
   /* F — what we still need */
@@ -2545,10 +2551,13 @@ async function generatePack(toFolder){
       add(name,list.length===1?list[0]:await combineDocx(list));
       manifest.push({name,note:note||""});
     };
-    /* Document 00 - Confirmation of Particulars is no longer produced.
-       Dropped 17 Sep 2026 on Joey's instruction. `buildConfirmation` is left
-       in place deliberately: restoring it is these three lines and nothing
-       else, and the pack's 01-06 numbering never depended on it. */
+    /* Document 00 - Confirmation of Particulars: the client checks and signs
+       everything we will key into BizFile before anything is lodged. Dropped
+       17 Sep 2026, restored 29 Oct 2026 as the pre-incorporation confirmation
+       step of the KYC -> confirm -> sign -> lodge flow. It sits above the
+       signing pack, so 01-06 are unaffected. */
+    add(`00 - Confirmation of Particulars (${safe}).docx`,await buildConfirmation(d,ref));
+    manifest.push({name:`00 - Confirmation of Particulars (${safe}).docx`,note:"client to check and sign before lodgement"});
     await emit(`01 - Engagement Letter (${safe}).docx`,parts.engagement,notes.engagement);
     await emit(`02 - Form 45 - Consent to act as Director (${safe}).docx`,parts.form45,notes.form45);
     await emit(`03 - Form 45B - Consent to act as Secretary (${safe}).docx`,parts.form45b,notes.form45b);

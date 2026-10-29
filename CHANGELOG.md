@@ -51,6 +51,16 @@ firm's office, not a residence) and leaves Residential Address blank. End-to-end
 generator with the sample intake: 8 documents, no markers, two 4-page Form 45s merged per
 director, CDD clause present in document 01.
 
+**Document 00 restored.** `00 - Confirmation of Particulars` is produced again (dropped 17 Sep
+2026) as the pre-incorporation confirmation step: the client checks and signs the company
+particulars, every director / officer / secretary / shareholder block and the detected
+controllers before anything is lodged. Section E now also asks, with tick boxes, the three
+non-shareholding controller limbs (≥25% voting rights; appoint / remove a majority of directors;
+significant influence or control) and whether anyone listed is a nominee — the questions the
+tool cannot derive. Per-holding paid-up amounts print with thousands separators (`SGD 7,000.00`,
+the mismatch noted on 17 Sep). Headless run: 9 documents, no markers. Prior file:
+`Incorporation Docs Generator (backup pre-confirm00 2026-10-29).html`.
+
 README gains a "Statutory forms: the versions in use" section and a "Client Information Forms →
 AW CRM" section; the stale "nominee gets no Form
 45" limitation (the generator has issued one since the nominee work) is replaced by the real
