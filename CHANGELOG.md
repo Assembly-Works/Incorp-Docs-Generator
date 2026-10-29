@@ -8,6 +8,23 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 29 October 2026 (night) — manual particulars beside the CRM pre-fill
+
+Joey's rule: the CRM fills most of the intake, but there must always be room to key things in by hand.
+Two additions to Part 1. **Provenance:** a record built by `tools/crm_to_intake.py` now carries
+`source.crm_fields` / `crm_rows`; on opening it the generator tints those inputs blue with the title
+"From AW CRM — edit if needed", and the tint clears the moment the field is edited (35 fields marked on
+the OHMSWEETOHM test; editing `co_email` cleared its mark). **Section 9 · Additional particulars:**
+repeating heading / particulars lines with a *print* tick, saved and restored with the intake
+(`ROWS.extra`), carried in `collect().extras`, printed in document 00 as a new section F (the documents
+list and declaration become G and H when it is present), and written to the particulars JSON. An
+**internal notes** box is saved with the intake but stripped from the particulars file, which goes to
+the client folder. Headless run: 11 documents; a printed line appears in 00, an unticked one does not;
+extras and notes survive reload → reopen. Prior file: `Incorporation Docs Generator (backup pre-extras
+2026-10-29).html`.
+
+---
+
 ## 29 October 2026 (evening) — templates live in their stage folders
 
 On Joey's instruction the originals moved out of `Templates 2` into `Client Documents by Stage\`: the master pack at the

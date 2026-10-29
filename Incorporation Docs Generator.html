@@ -188,6 +188,7 @@
   #part2 .pick .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #part2 .sub a{color:var(--navy);font-weight:600}
 
+.from-crm{background:#eaf3ff !important;box-shadow:inset 3px 0 0 #4a86d6}
 </style>
 </head>
 <body>
@@ -372,6 +373,14 @@
       <div><label>Nominator name</label><input id="ns_nom" oninput="up()"></div>
       <div class="full"><label>Nominator address</label><input id="ns_nomaddr" oninput="up()"></div>
     </div>
+  </div>
+  <!-- ADDITIONAL PARTICULARS (manual) -->
+  <div class="card">
+    <h2>9 · Additional particulars <span class="pill">keyed in by us</span></h2>
+    <p class="hint">Anything the CRM does not hold or that is specific to this incorporation — a condition agreed with the client, a special share right, an instruction for the pack. Each line prints in document 00 (section F) for the client to confirm unless you untick <i>print</i>. The internal notes box is never printed.</p>
+    <div id="extras"></div>
+    <button class="addbtn" onclick="addExtra()">+ Add a line</button>
+    <div class="grid" style="margin-top:12px"><div class="full"><label>Internal notes (not printed on any document)</label><textarea id="internal_notes" rows="3" oninput="up()" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line,#ccd);border-radius:6px"></textarea></div></div>
   </div>
 </div><!-- /pteSection -->
 <div id="spSection" style="display:none">
@@ -766,6 +775,24 @@ function directorList(){
     is_ceo:!!(r.querySelector('.d_ceo')||{}).checked
   }));
 }
+function addExtra(x={}){
+  const wrap=el('extras'); if(!wrap)return;
+  const div=document.createElement('div');div.className='repeat';div.dataset.kind='extra';
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  div.innerHTML=`
+    <button class="rm" onclick="this.parentNode.remove();up()">remove</button>
+    <div class="grid">
+      <div><label>Heading</label><input class="x_label" value="${esc(x.label)}" placeholder="e.g. Bank account signatories" oninput="up()"></div>
+      <div class="full"><label>Particulars</label><input class="x_value" value="${esc(x.value)}" placeholder="what the client should confirm, or what the pack must carry" oninput="up()"></div>
+      <div class="full" style="padding-top:2px"><span><input type="checkbox" class="x_print" ${x.print===false?'':'checked'} onchange="up()" style="width:auto"> Print in document 00 — Confirmation of Particulars</span></div>
+    </div>`;
+  wrap.appendChild(div);
+}
+function extraList(){
+  return [...document.querySelectorAll('[data-kind=extra]')].map(r=>({
+    label:val(r,'x_label'),value:val(r,'x_value'),print:!!(r.querySelector('.x_print')||{}).checked
+  })).filter(x=>x.label||x.value);
+}
 function officerList(){
   return [...document.querySelectorAll('[data-kind=off]')].map(r=>{
     const sel=r.querySelector('.o_pos');
@@ -1115,6 +1142,8 @@ function collect(){
       fye_ddmmm:fye?fye.ddmmm:''
     },
     secretary:secretaryDetails(),
+    extras:extraList(),
+    internal_notes:(el('internal_notes')||{}).value||'',
     directors:dirs,
     officers:officers,
     shareholders:shs,
@@ -2124,15 +2153,22 @@ function buildConfirmation(d,ref){
   ],[5200,4500])+para("",{after:80});
   body+=gap();
 
-  /* F — what we still need */
-  body+=heading("F.  Documents to send with this form")
+  /* F — additional particulars keyed in by us */
+  const extras=(d.extras||[]).filter(x=>x.print!==false&&(x.label||x.value));
+  if(extras.length)
+    body+=heading("F.  Additional particulars")
+      +para("Particulars specific to this incorporation, recorded by Assembly Works from your instructions. Please confirm them with the rest of this form.",{size:9,after:60})
+      +kvTable(extras.map(x=>[x.label||"—",x.value||""]))+gap();
+
+  /* G — what we still need */
+  body+=heading((extras.length?"G":"F")+".  Documents to send with this form")
     +para("• A clear copy of the identity document (NRIC, FIN or passport) of every director, officer, secretary, individual shareholder and controller listed above.",{size:9,after:20})
     +para("• For anyone not resident in Singapore, proof of residential address dated within the last three months (bank statement, utility bill or tenancy agreement).",{size:9,after:20})
     +para("• For a corporate shareholder: certificate of incorporation, constitution, and the current register of directors and shareholders, plus the particulars of its own beneficial owners.",{size:9,after:20})
     +para("• A written resolution or letter of authorisation naming the person signing on behalf of a corporate shareholder.",{size:9,after:140});
 
-  /* G — declaration */
-  body+=heading("G.  Declaration")
+  /* H — declaration */
+  body+=heading((extras.length?"H":"G")+".  Declaration")
     +para("I confirm that the particulars set out in this form are true, complete and correct, and I authorise Assembly Works to lodge them with ACRA for the incorporation of the Company. I will inform Assembly Works promptly of any change to these particulars.",{size:9.5,after:200})
     +para("____________________________________",{after:20})
     +para("Name:  ______________________________",{size:10,after:20})
@@ -2593,7 +2629,8 @@ async function generatePack(toFolder){
       note:"Written by Part 1 of the Assembly Works incorporation generator. "+
            "Part 2 reads this to build the registers and certificates once the UEN is through. "+
            "Keep it in the client folder.",
-      data:d
+      /* the internal notes box is ours alone — it never leaves the browser */
+      data:Object.assign({},d,{internal_notes:undefined})
     };
     const partN=`Company Particulars (${safe}).json`;
     add(partN,JSON.stringify(particulars,null,2));
@@ -2795,7 +2832,8 @@ const ROWS={
   dir:{sel:"[data-kind=dir]",add:"addDirector",map:{name:".d_name",id_type:".d_idtype",id_no:".d_idno",nationality:".d_nat",dob:".d_dob",address:".d_addr",email:".d_email",contact:".d_contact",is_md:".d_md",is_ceo:".d_ceo"}},
   off:{sel:"[data-kind=off]",add:"addOfficer",map:{position:".o_pos",position_other:".o_posother",name:".o_name",id_type:".o_idtype",id_no:".o_idno",nationality:".o_nat",dob:".o_dob",address:".o_addr",email:".o_email",contact:".o_contact",needs_f45:".o_f45"}},
   sh:{sel:"[data-kind=sh]", add:"addShareholder",map:{holder_type:".s_type",name:".s_name",id_type:".s_idtype",id_no:".s_idno",nationality:".s_nat",dob:".s_dob",shares:".s_shares",class_sel:".s_classsel",class_other:".s_classother",amount:".s_amt",currency:".s_cur",address:".s_addr",email:".s_email",contact:".s_contact",legal_form:".s_legalform",register_name:".s_regname"}},
-  ctrl:{sel:"[data-kind=ctrl]",add:"addController",map:{type:".c_type",name:".c_name",id_type:".c_idtype",id_no:".c_idno",nationality:".c_nat",dob:".c_dob",address:".c_addr"}}
+  ctrl:{sel:"[data-kind=ctrl]",add:"addController",map:{type:".c_type",name:".c_name",id_type:".c_idtype",id_no:".c_idno",nationality:".c_nat",dob:".c_dob",address:".c_addr"}},
+  extra:{sel:"[data-kind=extra]",add:"addExtra",map:{label:".x_label",value:".x_value",print:".x_print"}}
 };
 /* A row's saved shape is what its add* function takes back, so a checkbox is
    stored as a boolean and the class dropdown collapses to one "class" value. */
@@ -2842,11 +2880,12 @@ function restore(snap){
     const ent=(snap.entity==="sp")?"ent_sp":"ent_pte";
     const r=document.getElementById(ent); if(r){ r.checked=true; }
     if(window.switchEntity)switchEntity();
-    ["directors","officers","shareholders","controllers"].forEach(id=>{const w=document.getElementById(id); if(w)w.innerHTML="";});
+    ["directors","officers","shareholders","controllers","extras"].forEach(id=>{const w=document.getElementById(id); if(w)w.innerHTML="";});
     (snap.rows&&snap.rows.dir||[]).forEach(d=>window.addDirector&&addDirector(d));
     (snap.rows&&snap.rows.off||[]).forEach(o=>window.addOfficer&&addOfficer(o));
     (snap.rows&&snap.rows.sh||[]).forEach(s=>window.addShareholder&&addShareholder(s));
     (snap.rows&&snap.rows.ctrl||[]).forEach(c=>window.addController&&addController(c));
+    (snap.rows&&snap.rows.extra||[]).forEach(x=>window.addExtra&&addExtra(x));
     for(const id in (snap.fields||{})){
       if(id==="__entity")continue;
       const el=document.getElementById(id); if(!el)continue;
@@ -2871,7 +2910,7 @@ function isEmpty(snap){
   const f=snap.fields||{};
   if(label(snap))return false;
   const rows=snap.rows||{};
-  const anyRow=["dir","off","sh","ctrl"].some(k=>(rows[k]||[]).some(o=>Object.values(o).some(v=>String(v||"").trim())));
+  const anyRow=["dir","off","sh","ctrl","extra"].some(k=>(rows[k]||[]).some(o=>Object.values(o).some(v=>String(v||"").trim())));
   const typed=["sp_owner","sp_idno","uen","reg_date","ssic1","ssic1d","amt","sp_ssic"].some(id=>String(f[id]||"").trim());
   return !anyRow && !typed;
 }
@@ -2986,6 +3025,7 @@ function openCompany(id){
     return;
   }
   if(rec.snap)restore(rec.snap);
+  markCrmFields(rec);
   render("Opened "+rec.name);
   if(window.showPart)showPart(1);
   window.scrollTo({top:0,behavior:"smooth"});
@@ -2996,6 +3036,22 @@ function openCompany(id){
    new company is a reload — every default, every dropdown and every repeating
    row back exactly as designed, with no field left half-cleared. Whatever was
    open is already saved in the list on the left. */
+/* A record built from the AW CRM (tools/crm_to_intake.py) says which fields it
+   filled. Those fields are tinted and titled "From AW CRM" until someone edits
+   them — pre-filled is never locked; it only shows where the value came from. */
+function markCrmFields(rec){
+  document.querySelectorAll(".from-crm").forEach(e=>{e.classList.remove("from-crm");e.removeAttribute("title");});
+  const src=rec&&rec.source; if(!src||!src.crm_fields)return;
+  const tag=e=>{ if(!e)return; e.classList.add("from-crm"); e.title="From AW CRM — edit if needed"; };
+  (src.crm_fields||[]).forEach(id=>tag(document.getElementById(id)));
+  const rows=src.crm_rows||{};
+  Object.keys(rows).forEach(kind=>{
+    const sel=(ROWS[kind]||{}).sel; if(!sel)return;
+    [...document.querySelectorAll(sel)].slice(0,rows[kind]).forEach(r=>r.querySelectorAll("input,select").forEach(i=>{ if(i.value)tag(i); }));
+  });
+}
+document.addEventListener("input",ev=>{const t=ev.target; if(t&&t.classList&&t.classList.contains("from-crm")){t.classList.remove("from-crm");t.removeAttribute("title");}},true);
+
 function startNew(){
   if(currentId&&!confirm("Start a new company?\n\n"+
     "The one open now is saved and stays in the list on the left."))return;

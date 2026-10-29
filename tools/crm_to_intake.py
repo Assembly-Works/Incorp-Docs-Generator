@@ -157,7 +157,10 @@ def build(exp):
            "created": now, "updated": now,
            "snap": {"v": 2, "entity": "pte", "fields": fields,
                     "rows": {"dir": directors, "off": [], "sh": shareholders, "ctrl": []}, "data": None},
-           "data": None, "source": {"crm_party_id": pid, "pulled": now, "to_key_by_hand": sorted(set(missing))}}
+           "data": None, "source": {"crm_party_id": pid, "pulled": now, "to_key_by_hand": sorted(set(missing)),
+                                     # what the CRM filled — the generator tints these until someone edits them
+                                     "crm_fields": [k for k, v in fields.items() if v not in ("", None, False)],
+                                     "crm_rows": {"dir": len(directors), "sh": len(shareholders)}}}
     return {"kind": "aw-company-register", "schema": 1, "saved": now, "companies": [rec]}
 
 def main():

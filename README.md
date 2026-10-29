@@ -274,6 +274,19 @@ and every tool read them from here.
 
 ---
 
+## Keyed in by us: what the CRM does not hold
+
+Pre-filled is never locked. After a CRM restore every field stays editable; the ones the CRM filled are
+tinted blue ("From AW CRM — edit if needed") until someone types in them, so it is always clear what
+came from the record and what was keyed by hand. Section **9 · Additional particulars** is the place for
+anything the CRM has no field for — a condition agreed with the client, a special share right, an
+instruction for the pack: one heading + particulars per line. Each line prints in document 00 as
+section F for the client to confirm, unless its *print* box is unticked; the lines travel in
+`Company Particulars (COMPANY).json` to Part 2. The **internal notes** box below it is saved with the
+intake but never printed and never written to the particulars file.
+
+---
+
 ## House style
 
 Every document the system produces is **Times New Roman, body text justified**
