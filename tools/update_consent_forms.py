@@ -62,12 +62,16 @@ def l2(t):                   return para(t, ind=L2)
 def l3(t):                   return para(t, ind=L3)
 def l4(t):                   return para(t, ind=L4)
 
-def particulars(role, prefix):
+def particulars(role, prefix, office_address=False):
+    """office_address=True puts the merged address on the Contact Address line (the secretary's
+    directory address is Assembly Works' office, not a residence) and leaves Residential blank."""
+    res = "______________________________________________" if office_address else f"«{prefix}_Address»"
+    con = f"«{prefix}_Address»" if office_address else "______________________________________________"
     return [
         para(" ", after=0),
         para(f"Name:  «{prefix}_Name»", after=40),
-        para(f"Residential Address:  «{prefix}_Address»", after=40),
-        para("Contact Address:  ______________________________________________", after=40),
+        para(f"Residential Address:  {res}", after=40),
+        para(f"Contact Address:  {con}", after=40),
         para(f"*NRIC / Passport No.:  «{prefix}_NRIC»", after=40),
         para(f"Nationality:  «{prefix}_Nationality»", after=160),
         para("____________________________________", after=60),
@@ -210,7 +214,7 @@ FORM45B = [
     l2("*(v)\ta member of the Association of International Accountants (Singapore Branch)."),
     l2("*(vi)\ta member of The Institute of Company Accountants, Singapore."),
     l1("3.\tThere is currently no debarment order under section 155B of the Act in force against me."),
-    *particulars("Secretary", "Secretary"),
+    *particulars("Secretary", "Secretary", office_address=True),
     para("† To be completed by secretaries of public companies only or by secretaries of private "
          "companies appointed under section 171(1AB) of the Act.", after=40),
     para("* Delete where inapplicable.", after=0),

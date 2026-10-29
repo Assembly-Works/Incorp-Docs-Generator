@@ -192,6 +192,43 @@ a client pack from them.
 
 ---
 
+## Client Information Forms → AW CRM
+
+Two sets of CIFs live in the project. `Templates 2\Client Information Form\` holds the
+**client-facing** forms (Individual, Local Company — Existing, Overseas Corporate Shareholder):
+shorter, no internal sections. The project root holds the **full Artemis** versions of the same
+forms plus `CIF - Local Company (New Incorporation).docx`, which carry the tax / FATCA, documents
+checklist and screening-conclusion sections for the officer. Both sets are bilingual and share the
+same English labels, which is what the parser keys on.
+
+Since 29 Oct 2026 the forms also collect what the CRM and the incorporation pack need and the
+KYC-only versions did not: given / family name split; residency pass type (EP / SP / WP / DP /
+LTVP); whether the person is a nominee and for whom; EP-holder MOM consent (Form 45 item (bb));
+company contact email / phone and contact person; constitution choice; the proposed directors
+with ID, nationality and residency; MD / CEO; the authorised person behind a nominee director;
+per-holder share class / amount paid; and the three **non-shareholding** registrable-controller
+limbs (voting rights, appoint / remove a majority of directors, significant influence).
+`tools/update_cif_fields.py` inserted those rows and is idempotent.
+
+**From a completed form to the CRM:**
+
+```
+python3 tools/cif_to_crm.py "<completed form>.docx" -o payload.json
+```
+
+reads the filled form (Word-ticked boxes `☒` and typed values) and writes the CRM payload:
+`crm.person` / `crm.organisation` in the exact argument names of `crm_create_person` /
+`crm_create_organisation`, plus addresses, contact channels and the director / shareholder /
+controller relationships with `confidence: unverified` (flip to `confirmed` after Artemis
+screening). Identity numbers and dates of birth land in `crm.console_only` — the CRM's tools
+never accept them, so a person keys those in the CRM console. Screening inputs (PEP, sanctions,
+source of wealth, nominee, risk rating) land in `kyc` and are carried as labels / notes until the
+CRM has fields for them. Nothing is sent by the script: the JSON is reviewed, then Claude (or,
+later, the aw-register API) makes the CRM calls. Hand-filled and scanned forms are read by Claude
+directly from the PDF instead.
+
+---
+
 ## When something goes wrong
 
 | Symptom | What's happening |

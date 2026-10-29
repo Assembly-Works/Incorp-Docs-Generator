@@ -39,7 +39,20 @@ loads the generator with no console errors and decodes the new sections with the
 markers. `Templates/pack/` (legacy engine) was deliberately left alone. Prior file:
 `Incorporation Docs Generator (backup pre-form45 2026-10-29).html`.
 
-README gains a "Statutory forms: the versions in use" section; the stale "nominee gets no Form
+**Later the same day — CIFs feed the CRM; Form 45B address line.** The Client Information Forms
+gained the rows the CRM and the pack need (name split, pass type, nominee + nominator, EP / MOM
+consent, company contacts, constitution, directors table, MD / CEO, nominee's authorised person,
+per-holder capital, the three non-shareholding controller limbs) via `tools/update_cif_fields.py`,
+and `tools/cif_to_crm.py` turns a completed form into the CRM payload (person / organisation /
+addresses / contacts / relationships, with identity numbers and DOB fenced off as console-only).
+Verified on programmatically filled copies of the Individual and New Incorporation forms.
+Form 45B now prints the secretary's directory address on the *Contact Address* line (it is the
+firm's office, not a residence) and leaves Residential Address blank. End-to-end run of the
+generator with the sample intake: 8 documents, no markers, two 4-page Form 45s merged per
+director, CDD clause present in document 01.
+
+README gains a "Statutory forms: the versions in use" section and a "Client Information Forms →
+AW CRM" section; the stale "nominee gets no Form
 45" limitation (the generator has issued one since the nominee work) is replaced by the real
 limitation — items (ba) / (bb) are not struck automatically.
 
