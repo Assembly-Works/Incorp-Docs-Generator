@@ -31,3 +31,6 @@ engine/counter.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# --- Files the Claude desktop app drops beside the project ---
+Claude outputs/

@@ -195,21 +195,30 @@ a client pack from them.
 
 ## Client Information Forms → AW CRM
 
-Two sets of CIFs live in the project. `Templates 2\Client Information Form\` holds the
-**client-facing** forms (Individual, Local Company — Existing, Overseas Corporate Shareholder):
-shorter, no internal sections. The project root holds the **full Artemis** versions of the same
-forms plus `CIF - Local Company (New Incorporation).docx`, which carry the tax / FATCA, documents
-checklist and screening-conclusion sections for the officer. Both sets are bilingual and share the
-same English labels, which is what the parser keys on.
+The CIFs are **single-language**: each form exists as an English `(EN)` file and a Chinese `(ZH)`
+file (Joey's rule, 29 Oct 2026 — no bilingual forms go to clients).
 
-Since 29 Oct 2026 the forms also collect what the CRM and the incorporation pack need and the
-KYC-only versions did not: given / family name split; residency pass type (EP / SP / WP / DP /
-LTVP); whether the person is a nominee and for whom; EP-holder MOM consent (Form 45 item (bb));
-company contact email / phone and contact person; constitution choice; the proposed directors
-with ID, nationality and residency; MD / CEO; the authorised person behind a nominee director;
-per-holder share class / amount paid; and the three **non-shareholding** registrable-controller
-limbs (voting rights, appoint / remove a majority of directors, significant influence).
-`tools/update_cif_fields.py` inserted those rows and is idempotent.
+```
+Templates 2\Client Information Form\
+    CIF - Individual (EN).docx / (ZH).docx                       ← client-facing set
+    CIF - Local Company (Existing Company) (EN) / (ZH)
+    CIF - Overseas Corporate Shareholder (EN) / (ZH)
+    Full (Artemis, internal)\   the full forms incl. New Incorporation, with the officer-only
+                                 sections (tax / FATCA, documents checklist, screening conclusion)
+    _bilingual masters\         the authoring copies — edit these, then re-split
+```
+
+**Editing a form:** change the bilingual master, run `python3 tools/update_cif_fields.py` if it
+is one of the standard field additions, then `python3 tools/split_cif_languages.py` (rewrites
+every EN / ZH file and `tools/cif_labels_zh.json`) and `python3 tools/apply_house_style.py` on
+the outputs. Never edit an EN / ZH file directly — the next split overwrites it.
+
+The forms collect what the CRM and the incorporation pack need: given / family name; residency
+pass type (EP / SP / WP / DP / LTVP); whether the person is a nominee and for whom; EP-holder MOM
+consent (Form 45 item (bb)); company contact email / phone and contact person; constitution
+choice; the proposed directors with ID, nationality and residency; MD / CEO; the authorised
+person behind a nominee director; per-holder share class / amount paid; and the three
+**non-shareholding** registrable-controller limbs.
 
 **From a completed form to the CRM:**
 
@@ -217,16 +226,51 @@ limbs (voting rights, appoint / remove a majority of directors, significant infl
 python3 tools/cif_to_crm.py "<completed form>.docx" -o payload.json
 ```
 
-reads the filled form (Word-ticked boxes `☒` and typed values) and writes the CRM payload:
-`crm.person` / `crm.organisation` in the exact argument names of `crm_create_person` /
-`crm_create_organisation`, plus addresses, contact channels and the director / shareholder /
-controller relationships with `confidence: unverified` (flip to `confirmed` after Artemis
-screening). Identity numbers and dates of birth land in `crm.console_only` — the CRM's tools
-never accept them, so a person keys those in the CRM console. Screening inputs (PEP, sanctions,
-source of wealth, nominee, risk rating) land in `kyc` and are carried as labels / notes until the
-CRM has fields for them. Nothing is sent by the script: the JSON is reviewed, then Claude (or,
-later, the aw-register API) makes the CRM calls. Hand-filled and scanned forms are read by Claude
-directly from the PDF instead.
+reads a filled EN or ZH form (Word-ticked boxes `☒` and typed values; Chinese labels are mapped
+through `tools/cif_labels_zh.json`) and writes the CRM payload: `crm.person` / `crm.organisation`
+in the exact argument names of `crm_create_person` / `crm_create_organisation`, plus addresses,
+contact channels and the director / shareholder / controller relationships with
+`confidence: unverified` (flip to `confirmed` after Artemis screening). Identity numbers and
+dates of birth land in `crm.console_only` — the CRM's tools never accept them, so a person keys
+those in the CRM console. Screening inputs (PEP, sanctions, source of wealth, nominee, risk
+rating) land in `kyc` and are carried as labels / notes until the CRM has fields for them.
+Nothing is sent by the script: the JSON is reviewed, then Claude (or, later, the aw-register
+API) makes the CRM calls. Hand-filled and scanned forms are read by Claude from the PDF instead.
+
+---
+
+## AW CRM → the generator (pre-filling the pack)
+
+The generator cannot call the CRM, so the bridge is a **Restore file**:
+
+```
+python3 tools/crm_to_intake.py crm_export.json
+```
+
+takes the raw results of `crm_get_customer`, `crm_get_person_details` and `crm_list_addresses`
+for one company (Claude gathers them — the docstring shows the input shape) and writes
+`AW Incorporations - COMPANY (from CRM).json` in the generator's own backup format. In the
+generator: **Restore** (left rail) → pick the file → open the company from the list. Name, UEN
+and incorporation date if any, registered office, SSIC, FYE, constitution, contacts, secretary
+(picked from the directory when it is one of ours), every director and shareholder with class /
+shares / currency, and the nominee director with the authorised person are all filled. Identity
+numbers and dates of birth come back **masked** from the CRM, so they stay blank and are listed
+in the file under `source.to_key_by_hand` (and in the generator's own blanks list). Say "incorp
+pack for X from the CRM" and Claude does the pull, the conversion and hands over the file.
+
+Verified 29 Oct 2026 on OHMSWEETOHM's CRM record: 11 documents, no markers, the blanks being
+exactly the masked fields.
+
+---
+
+## House style
+
+Every document the system produces is **Times New Roman, body text justified**
+(Joey, 29 Oct 2026). `tools/apply_house_style.py` enforces it on any Word template (fonts in
+runs, styles, headers and footers; justification on body paragraphs outside tables, leaving
+centred / right-aligned lines alone) and the generator's from-scratch builders (`para()`,
+`cell()`) carry the font too. Run it on any template you add or receive before it goes into
+the pack. The share certificates follow Joey's own certificate template and are not restyled.
 
 ---
 

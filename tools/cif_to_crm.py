@@ -34,11 +34,25 @@ CJK = re.compile(r'[　-〿㐀-䶿一-鿿＀-￯]')
 def para_texts(xml_fragment):
     return [html.unescape(''.join(T_RE.findall(p))) for p in P_RE.findall(xml_fragment)]
 
+_ZH_MAP = None
+def zh_map():
+    global _ZH_MAP
+    if _ZH_MAP is None:
+        try: _ZH_MAP = json.loads((Path(__file__).resolve().parent / "cif_labels_zh.json").read_text(encoding="utf-8"))
+        except Exception: _ZH_MAP = {}
+    return _ZH_MAP
+
 def english_label(cell):
-    """First paragraph of the label cell, minus the Chinese and the Artemis asterisk."""
+    """First paragraph of the label cell, minus the Chinese and the Artemis asterisk.
+    On a Chinese-only form the label is looked up in cif_labels_zh.json."""
     ps = [t.strip() for t in para_texts(cell) if t.strip()]
     if not ps: return ""
     lab = CJK.sub('', ps[0]).replace('*', '').strip()
+    if not re.search(r'[A-Za-z]{3,}', lab):
+        zh = re.sub(r'\s+', '', ps[0].replace('*', ''))
+        for k, v in zh_map().items():
+            if re.sub(r'\s+', '', k.replace('*', '')) == zh: return v
+        return ps[0]
     return re.sub(r'\s+', ' ', lab)
 
 def strip_zh(s):
@@ -48,7 +62,20 @@ def parse_checkbox(value):
     """'☐ No 否   ☒ Yes 是 — details' → ['Yes — details']; untouched boxes → []."""
     parts = re.split(r'[☐' + TICKED + r']', value)
     marks = re.findall(r'[☐' + TICKED + r']', value)
-    picked = [strip_zh(parts[i + 1]).strip(' —:-') for i, m in enumerate(marks) if m in TICKED and i + 1 < len(parts)]
+    picked = []
+    for i, m in enumerate(marks):
+        if m in TICKED and i + 1 < len(parts):
+            raw = parts[i + 1]
+            en = strip_zh(raw).strip(' —:-')
+            if not en:   # Chinese-only form: translate the common answers
+                zh = raw.strip(' —:-')
+                head = zh.split()[0] if zh.split() else zh
+                en = {"否": "No", "是": "Yes", "不适用": "Not applicable", "护照": "Passport", "身份证": "NRIC",
+                      "其他": "Other", "公民": "Citizen", "永久居民": "PR", "男": "Male", "女": "Female",
+                      "先生": "Mr", "女士": "Ms", "夫人": "Mdm", "博士": "Dr", "采用标准章程": "Adopt the model constitution",
+                      "自备章程（请附上）": "Own constitution (attach)", "面对面": "Face-to-face", "非面对面": "Non face-to-face",
+                      "由": "To be provided by Assembly Works"}.get(head, zh)
+            picked.append(en)
     return [p for p in picked if p]
 
 def read_form(path):
@@ -87,12 +114,18 @@ COUNTRY = {  # nationality / country words → ISO 3166-1 alpha-2 (extend as nee
     "bangladesh": "BD", "pakistan": "PK", "nepal": "NP", "uae": "AE", "united arab emirates": "AE", "italy": "IT",
     "italian": "IT", "spain": "ES", "spanish": "ES", "sweden": "SE", "swedish": "SE", "norway": "NO", "israel": "IL",
     "brazil": "BR", "brazilian": "BR", "south africa": "ZA", "nigeria": "NG", "nigerian": "NG", "cambodia": "KH",
+    # Chinese-form spellings
+    "新加坡": "SG", "中国": "CN", "中华人民共和国": "CN", "马来西亚": "MY", "香港": "HK", "台湾": "TW", "印度": "IN",
+    "印度尼西亚": "ID", "印尼": "ID", "日本": "JP", "韩国": "KR", "泰国": "TH", "越南": "VN", "菲律宾": "PH",
+    "澳大利亚": "AU", "澳洲": "AU", "新西兰": "NZ", "英国": "GB", "美国": "US", "加拿大": "CA", "德国": "DE",
+    "法国": "FR", "荷兰": "NL", "瑞士": "CH", "俄罗斯": "RU", "英属维尔京群岛": "VG", "开曼群岛": "KY",
+    "毛里求斯": "MU", "缅甸": "MM", "斯里兰卡": "LK", "孟加拉": "BD", "巴基斯坦": "PK", "阿联酋": "AE", "柬埔寨": "KH",
 }
 def iso2(s):
     s = (s or "").strip()
     if re.fullmatch(r'[A-Za-z]{2}', s): return s.upper()
-    key = s.lower().strip(' .')
-    return COUNTRY.get(key, "") or COUNTRY.get(key.split(',')[0].split('(')[0].strip(), "")
+    key = s.lower().strip(' .。')
+    return COUNTRY.get(key, "") or COUNTRY.get(key.split(',')[0].split('(')[0].split('（')[0].strip(), "")
 
 def iso_date(s):
     s = (s or "").strip()
@@ -110,8 +143,10 @@ def split_address(addr):
     addr = ' '.join((addr or "").split())
     pc = re.search(r'(?:Singapore|S)\s*\(?(\d{6})\)?', addr, re.I)
     postal = pc.group(1) if pc else ""
-    country = "SG" if (pc or re.search(r'singapore', addr, re.I)) else ""
-    return {"line1": addr, "postalCode": postal or None, "country": country or "SG"}
+    country = "SG" if (pc or re.search(r'singapore|新加坡', addr, re.I)) else ""
+    out = {"line1": addr, "postalCode": postal or None, "country": country or None}
+    if not country: out["note"] = "country not stated on the form — set before crm_create_address"
+    return out
 
 RESIDENCY = [("citizen", "citizen"), ("pr", "pr"), ("ep", "ep"), ("sp", "sp"), ("wp", "wp"), ("dp", "dp"), ("ltvp", "ltvp"), ("foreigner", "foreigner"), ("pass holder", "unknown")]
 
@@ -239,10 +274,10 @@ def main():
     if not args: print(__doc__); sys.exit(1)
     title, rows, tables = read_form(args[0])
     t = title.upper()
-    if "INDIVIDUAL" in t: form = "individual"; crm, kyc = individual(rows)
-    elif "NEW INCORPORATION" in t: form = "new_incorporation"; crm, kyc = company(rows, tables, True)
-    elif "EXISTING COMPANY" in t: form = "existing_company"; crm, kyc = company(rows, tables, False)
-    elif "OVERSEAS" in t: form = "overseas_corporate"; crm, kyc = company(rows, tables, False); crm["organisation"].update({"entityType": "foreign_company", "category": "foreign_entity"})
+    if "INDIVIDUAL" in t or "个人" in title: form = "individual"; crm, kyc = individual(rows)
+    elif "NEW INCORPORATION" in t or "新公司注册" in title: form = "new_incorporation"; crm, kyc = company(rows, tables, True)
+    elif "EXISTING COMPANY" in t or "现有公司" in title: form = "existing_company"; crm, kyc = company(rows, tables, False)
+    elif "OVERSEAS" in t or "境外" in title: form = "overseas_corporate"; crm, kyc = company(rows, tables, False); crm["organisation"].update({"entityType": "foreign_company", "category": "foreign_entity"})
     else: form = "unknown"; crm, kyc = {}, {}
     out = {"form": form, "source_file": str(args[0]), "crm": crm, "kyc": kyc, "raw": rows}
     js = json.dumps(out, ensure_ascii=False, indent=2)

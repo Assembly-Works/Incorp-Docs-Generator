@@ -8,6 +8,35 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 29 October 2026 (later) — house style, single-language CIFs, CRM pre-fill
+
+**Times New Roman, justified, everywhere.** `tools/apply_house_style.py` rewrote both master
+packs, sections A–H, SP-A / SP-B and every CIF: all `w:rFonts` to Times New Roman (eastAsia
+kept for Chinese), theme fonts dropped, styles / headers / footers included; body paragraphs
+outside tables justified, centred and right-aligned lines untouched. The generator's `para()` /
+`cell()` builders (documents 00, 08–10, the RORC rows) now emit the font too, and
+`tools/update_consent_forms.py` writes it so a Form 45 rebuild cannot bring Arial back. Rendered
+through LibreOffice every pack document reports a single serif face; page counts unchanged.
+
+**CIFs are no longer bilingual.** `tools/split_cif_languages.py` turns each bilingual master
+into an `(EN)` and a `(ZH)` form: Chinese-only paragraphs drop out of EN, English-only out of ZH,
+mixed lines (checkbox options, headings, the title) are kept with the other language's words
+removed — acronyms and the firm's name survive in ZH, `SECTION A` becomes `第A部分`, list
+numbers carry across. Layout: `Templates 2\Client Information Form\` holds the client-facing
+EN / ZH files, `Full (Artemis, internal)\` the full set, `_bilingual masters\` the authoring
+copies (moved there from the root and the client folder). `tools/cif_to_crm.py` reads the ZH
+forms through `tools/cif_labels_zh.json` (115 labels) and maps 否 / 是 / 护照 / 中国 etc.
+
+**AW CRM → generator.** `tools/crm_to_intake.py` converts one company's CRM records into a
+Restore file; the generator's Restore → open fills the whole intake. Verified headless on
+OHMSWEETOHM: Restore reports *1 added*, `collect()` returns the company, FYE, secretary (from
+the directory), shareholder and nominee director, and the pack generates 11 documents with no
+markers — only the CRM-masked NRIC / passport / DOB fields print as blanks. Found on the way:
+the generator refuses to generate when the only director is the nominee ("Add at least one
+director"), which is how OHMSWEETOHM is recorded in the CRM.
+
+---
+
 ## 29 October 2026 — Form 45 and 45B brought up to ACRA's current prescribed text; CDD clause
 
 ACRA amended **Form 45** with effect from 6 May 2026 (s154(1)(a)(iii) commenced the same day):

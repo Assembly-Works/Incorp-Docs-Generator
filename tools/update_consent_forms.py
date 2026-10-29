@@ -35,7 +35,7 @@ HTML_EMBEDS = {
     "C - Form 45B - Consent to act as Secretary.docx": "Templates 2/C - Form 45B - Consent to act as Secretary.docx",
 }
 
-RPR = ('<w:rPr><w:rFonts w:ascii="Arial" w:cs="Arial" w:eastAsia="Arial" w:hAnsi="Arial"/>'
+RPR = ('<w:rPr><w:rFonts w:ascii="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman" w:hAnsi="Times New Roman"/>'
        '{b}<w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>')
 
 def para(text, after=80, ind=None, bold=False, jc="both"):

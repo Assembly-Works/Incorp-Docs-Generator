@@ -5,8 +5,8 @@ Rows are cloned from an existing label/value row of the same table (so fonts, sh
 and the bilingual label layout are kept) and inserted after an anchor row found by its English
 label. Idempotent: a row whose English label already exists is not inserted twice.
 
-Targets: the client-facing set in `Templates 2/Client Information Form/` and the full Artemis
-set in the project root (the file names are the same). Usage: python3 tools/update_cif_fields.py [--dry-run]
+Targets: the bilingual masters under `Templates 2/Client Information Form/_bilingual masters/`;
+re-run tools/split_cif_languages.py afterwards to regenerate the EN / ZH forms. Usage: python3 tools/update_cif_fields.py [--dry-run]
 """
 import io, re, sys, zipfile, html
 from pathlib import Path
@@ -141,12 +141,13 @@ def update_existing(xml):
     ], "Name & Country of Ultimate Holding Company"); n += k
     return xml, n
 
+CF = "Templates 2/Client Information Form/_bilingual masters"
 TARGETS = [
-    ("CIF - Individual.docx", update_individual),
-    ("Templates 2/Client Information Form/CIF - Individual.docx", update_individual),
-    ("CIF - Local Company (New Incorporation).docx", update_new_incorp),
-    ("CIF - Local Company (Existing Company).docx", update_existing),
-    ("Templates 2/Client Information Form/CIF - Local Company (Existing Company).docx", update_existing),
+    (f"{CF}/CIF - Individual.docx", update_individual),
+    (f"{CF}/Full (Artemis)/CIF - Individual.docx", update_individual),
+    (f"{CF}/Full (Artemis)/CIF - Local Company (New Incorporation).docx", update_new_incorp),
+    (f"{CF}/CIF - Local Company (Existing Company).docx", update_existing),
+    (f"{CF}/Full (Artemis)/CIF - Local Company (Existing Company).docx", update_existing),
 ]
 
 def main():
