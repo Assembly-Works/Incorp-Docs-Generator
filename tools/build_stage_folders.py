@@ -4,7 +4,7 @@
 Builds "Client Documents by Stage/" from the live templates in Templates 2 (copies, cut fresh each
 run) and from a sample pack folder for the documents the generator produces. Re-run after any
 template change:  python3 tools/build_stage_folders.py [--sample "<folder with 00-06 docx>"]
-The folder is a derived output and is git-ignored.
+The folder is committed; rebuild it rather than editing files in it.
 """
 import shutil, sys
 from pathlib import Path

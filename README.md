@@ -268,7 +268,7 @@ exactly the masked fields.
 `Client Documents by Stage\` lays the client-facing documents out in sending order — 1 Onboarding and
 KYC, 2 Confirmation and signing pack, 3 Post-incorporation, Sole proprietorship, Existing company —
 each with a READ ME saying who signs what, and "Sample output" sub-folders for the documents the
-generator produces. It is a derived folder (git-ignored): `python3 tools/build_stage_folders.py
+generator produces. It is committed so the repo carries it, and rebuilt (not hand-edited): `python3 tools/build_stage_folders.py
 --sample "Generated\_samples\<a sample pack>"` rebuilds it from Templates 2 after any change.
 
 ---

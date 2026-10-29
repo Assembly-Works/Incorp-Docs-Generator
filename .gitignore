@@ -35,5 +35,3 @@ desktop.ini
 # --- Files the Claude desktop app drops beside the project ---
 Claude outputs/
 
-# --- Derived: rebuilt by tools/build_stage_folders.py ---
-Client Documents by Stage/

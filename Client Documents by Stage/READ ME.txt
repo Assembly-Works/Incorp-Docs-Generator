@@ -1,0 +1,2 @@
+Client documents by stage of incorporation — copies cut from Templates 2 by tools/build_stage_folders.py.
+Do not edit here: edit the master pack / CIF masters and re-run the script.
