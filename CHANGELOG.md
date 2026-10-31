@@ -8,6 +8,27 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 31 October 2026 — scenario audit; two Part 2 defects fixed
+
+Thirteen Part 1 scenarios and a full Part 2 cycle (hand-over, set-up, a 25%-crossing transfer, an
+allotment to a nominee) were run headlessly against the live file and every document read back.
+Two defects fixed. **Sidebar hand-over lost the registrable controllers:** the sidebar stored
+`collect()`, whose `controllers` was the hidden manual section (always empty), while the >=25%
+derivation ran only inside `generatePack()`. "Use this intake" therefore built a register book with
+an empty CONTROLLERS sheet, offered no document 08 at set-up, and the first later case re-added every
+existing controller with the case date. `collect()` now derives the controllers itself
+(`window.deriveControllers`, exported from the engine), so the snapshot, the particulars JSON and the
+pack all carry the same list. **`#genCount` destroyed on generate:** Part 2's `generate()` set
+`genBtn.textContent`, deleting the span inside the button, so every later `render()` threw and the
+count, register note and button state froze for the session; it now saves and restores `innerHTML`.
+Still open, by decision: no hard stop on a pack with no local director and no nominee; a nominee
+shareholder who is the >=25% holder gets the RORC notice instead of the nominator; no look-through
+prompt for a 100% corporate shareholder; "(not a director)" label on an officer copied from a
+director; allottee-table numbers unformatted. Prior file: `Incorporation Docs Generator (backup
+pre-audit-fixes 2026-10-31).html`.
+
+---
+
 ## 29 October 2026 (night) — manual particulars beside the CRM pre-fill
 
 Joey's rule: the CRM fills most of the intake, but there must always be room to key things in by hand.

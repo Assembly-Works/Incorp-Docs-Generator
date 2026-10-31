@@ -1161,6 +1161,13 @@ function collect(){
       nominator:el('ns_nom').value.trim(),nominator_address:el('ns_nomaddr').value.trim()
     }:{}
   };
+  /* The registrable controllers are derived here, not only inside generatePack():
+     the sidebar snapshot stores this object, and Part 2 builds the CONTROLLERS
+     sheet from it. Deriving late left that sheet empty on the "Use this intake"
+     route (audit, 31 Oct 2026). The manual section is hidden, so nothing is lost. */
+  if(window.deriveControllers){
+    try{ data.controllers=window.deriveControllers(shs,data.company.total_shares,dirs); }catch(e){}
+  }
   return data;
 }
 function up(){
@@ -2728,6 +2735,7 @@ window.AWDOC={
   buildRORC,buildROND,buildRONS
 };
 window.generatePack=generatePack;
+window.deriveControllers=deriveControllers;
 })();
 
 </script>
@@ -4616,7 +4624,7 @@ function doApply(){
 }
 
 async function generate(){
-  const btn=$("genBtn"); btn.disabled=true; const old=btn.textContent; btn.textContent="Working…";
+  const btn=$("genBtn"); btn.disabled=true; const old=btn.innerHTML; btn.textContent="Working…";
   try{
     const chosen=S.rows.filter(r=>ACTIVE(r.vals.status)&&S.print.has(String(r.vals.cert)));
     const certs=[];
@@ -4678,7 +4686,7 @@ async function generate(){
         blob:new Blob([combined],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})});
     }
     const all=root.concat(files);
-    if(!all.length){ say("Nothing to generate.","warn"); btn.textContent=old; btn.disabled=false; return; }
+    if(!all.length){ say("Nothing to generate.","warn"); btn.innerHTML=old; btn.disabled=false; return; }
 
     /* Where the case's papers go. The incorporation set-up writes into the
        client folder itself, numbered 07 to 10 beside the signing pack. Every
@@ -4702,7 +4710,7 @@ async function generate(){
           +(files.length?`${root.length?" · ":""}`
              +(sub?`<span class="mono">${esc2(sub)}\\</span> `:"")
              +files.map(f=>esc2(f.name)).join(" · "):""),"ok");
-        btn.textContent=old; btn.disabled=false; return; }
+        btn.innerHTML=old; btn.disabled=false; return; }
     }
     stampRegister();
     for(const f of all){ downloadBlob(f.blob,f.name); await new Promise(r=>setTimeout(r,350)); }
@@ -4711,7 +4719,7 @@ async function generate(){
         +((S.dirty||S.moves.length)?" Put the register book back over the company's copy — "+
         "it is now the live one.":""),"ok");
   }catch(e){ say("<b>Generation failed.</b> "+esc2(e.message||e),"err"); }
-  btn.textContent=old; btn.disabled=false;
+  btn.innerHTML=old; btn.disabled=false;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
