@@ -205,7 +205,7 @@
   <div id="railCounts"></div>
   <div id="railList"></div>
   <div class="railfoot">
-    Saved in this browser only.
+    <div id="railShared">Saved in this browser only. <a id="railShare">Share the list with colleagues…</a></div>
     <a id="railExport">Back up to a file</a> · <a id="railImport">Restore</a> · <a id="railClear">Clear all</a>
     <input id="railFile" type="file" accept=".json,application/json" style="display:none">
     <div id="railStatus" style="margin-top:4px"></div>
@@ -2203,7 +2203,13 @@ function buildCover(d,ref,manifest){
 
 /* ---------- reference counter (auto-running, per browser) ---------- */
 function nextRef(year){
-  let c=parseInt(localStorage.getItem("aw_incorp_counter")||"0",10)+1;
+  let c=parseInt(localStorage.getItem("aw_incorp_counter")||"0",10);
+  /* The counter is per browser; the list may be shared. Start above the highest
+     reference anyone has issued for this year, so two machines never both
+     issue AW-2026-0001. */
+  try{ (window.AW_REGISTER?window.AW_REGISTER.allRefs():[]).forEach(function(r){
+    const m=/^AW-(\d{4})-(\d+)$/.exec(r); if(m&&m[1]===String(year))c=Math.max(c,parseInt(m[2],10)); }); }catch(e){}
+  c+=1;
   localStorage.setItem("aw_incorp_counter",String(c));
   return {ref:`AW-${year}-${String(c).padStart(4,"0")}`,n:c};
 }
@@ -2810,7 +2816,10 @@ function load(){
   return moved;
 }
 function newId(){ return "c"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
-function byId(id){ return load().filter(function(r){return r.id===id;})[0]||null; }
+/* A removed company stays in the list as a tombstone — {id, deleted:true, updated} —
+   so the shared file learns about the removal instead of putting it straight back. */
+function live(){ return load().filter(function(r){return !r.deleted;}); }
+function byId(id){ return live().filter(function(r){return r.id===id;})[0]||null; }
 function put(rec){
   const list=load();
   const i=list.findIndex(function(r){return r.id===rec.id;});
@@ -2832,7 +2841,7 @@ const STATUS={
 function statusOf(r){ return r.status==="incorporated"?"inc":(r.status==="pack"?"pack":"draft"); }
 function save(list){
   const ls=store(); if(!ls)return false;
-  try{ ls.setItem(KEY,JSON.stringify(list.slice(0,MAX))); return true; }catch(e){ return false; }
+  try{ ls.setItem(KEY,JSON.stringify(list.slice(0,MAX))); scheduleSharedWrite(); return true; }catch(e){ return false; }
 }
 function isSP(){ const r=document.querySelector("input[name=entity]:checked"); return r&&r.value==="sp"; }
 
@@ -2955,7 +2964,7 @@ function fmtTime(iso){
    the top of the list should be what is still moving. */
 function ordered(){
   const rank={draft:0,pack:0,inc:1};
-  return load().slice().sort(function(a,b){
+  return live().slice().sort(function(a,b){
     const r=rank[statusOf(a)]-rank[statusOf(b)];
     if(r)return r;
     return String(b.updated||"").localeCompare(String(a.updated||""));
@@ -3008,7 +3017,9 @@ function render(status){
       ev.stopPropagation();
       if(!confirm("Remove "+(r.name||"this intake")+" from the list?\n\n"+
         "The documents already written to its folder are not touched."))return;
-      const l=load().filter(function(x){return x.id!==r.id;});
+      const l=load().map(function(x){
+        return x.id===r.id ? {id:x.id,name:x.name,entity:x.entity,ref:x.ref,uen:x.uen,
+                              deleted:true,updated:new Date().toISOString()} : x; });
       save(l); if(currentId===r.id)currentId=null;
       render("Removed "+(r.name||""));
     };
@@ -3069,10 +3080,12 @@ function startNew(){
 function escapeHtml(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 
 window.clearHistory=function(){
-  if(!load().length){ render("Nothing to clear"); return; }
+  if(!live().length){ render("Nothing to clear"); return; }
   if(!confirm("Delete every company from this browser's list?\n\n"+
+    (sharedHandle?"This browser is disconnected from the shared list first, so colleagues keep theirs. ":"")+
     "Back up to a file first if you want them back. Documents already written "+
     "to their folders are not touched."))return;
+  if(sharedHandle)disconnectShared(true);
   save([]); currentId=null; render("List cleared");
 };
 
@@ -3096,19 +3109,122 @@ async function restoreFile(file){
     const j=JSON.parse(await file.text());
     const incoming=Array.isArray(j)?j:(j.companies||[]);
     if(!incoming.length){ render("That file has no companies in it"); return; }
-    const list=load(), byid={};
-    list.forEach(function(r){byid[r.id]=r;});
-    let added=0, updated=0;
-    incoming.forEach(function(r){
-      if(!r||!r.id)return;
-      const have=byid[r.id];
-      if(!have){ list.push(r); byid[r.id]=r; added++; return; }
-      if(String(r.updated||"")>String(have.updated||"")){
-        Object.assign(have,r); updated++;
-      }
-    });
-    save(list); render(`Restored — ${added} added, ${updated} updated`);
+    const m=mergeIn(load(),incoming);
+    save(m.list); render(`Restored — ${m.added} added, ${m.updated} updated`);
   }catch(e){ render("Could not read that backup"); }
+}
+/* Newer record wins, by id. A tombstone newer than the record removes it;
+   a record newer than its tombstone brings it back. */
+function mergeIn(list,incoming){
+  const byid={}; list.forEach(function(r){byid[r.id]=r;});
+  let added=0, updated=0;
+  (incoming||[]).forEach(function(r){
+    if(!r||!r.id)return;
+    const have=byid[r.id];
+    if(!have){ list.push(r); byid[r.id]=r; if(!r.deleted)added++; return; }
+    if(String(r.updated||"")>String(have.updated||"")){
+      for(const k in have)delete have[k];
+      Object.assign(have,r); updated++;
+    }
+  });
+  return {list:list,added:added,updated:updated};
+}
+
+/* ---- the shared list: one JSON file on OneDrive / SharePoint ----
+   Each browser keeps its own copy in localStorage and, once a shared file has
+   been picked (once per browser — the handle is kept in IndexedDB), merges with
+   that file on load, after every save, and every minute. Same format as a
+   backup, so an existing backup can be the shared file. Chrome / Edge only. */
+const SHARED_FILE="AW Incorporations (shared).json", SHARED_POLL=60000;
+let sharedHandle=null, sharedTimer=null, sharedBusy=false, sharedNote="";
+function idb(){ return new Promise(function(res,rej){
+  let r; try{ r=indexedDB.open("aw_shared_register",1); }catch(e){ rej(e); return; }
+  r.onupgradeneeded=function(){ r.result.createObjectStore("kv"); };
+  r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }); }
+async function idbGet(k){ try{ const db=await idb(); return await new Promise(function(res,rej){
+  const t=db.transaction("kv").objectStore("kv").get(k); t.onsuccess=function(){res(t.result);}; t.onerror=function(){rej(t.error);}; }); }catch(e){ return null; } }
+async function idbSet(k,v){ try{ const db=await idb(); await new Promise(function(res,rej){
+  const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=res; t.onerror=function(){rej(t.error);}; }); }catch(e){} }
+async function idbDel(k){ try{ const db=await idb(); await new Promise(function(res,rej){
+  const t=db.transaction("kv","readwrite"); t.objectStore("kv").delete(k); t.oncomplete=res; t.onerror=function(){rej(t.error);}; }); }catch(e){} }
+function renderShared(){
+  const box=document.getElementById("railShared"); if(!box)return;
+  if(!sharedHandle){
+    box.innerHTML='Saved in this browser only. <a id="railShare">Share the list with colleagues…</a>';
+    box.querySelector("#railShare").onclick=connectShared;
+  }else if(sharedNote==="prompt"){
+    box.innerHTML='Shared list <b>'+escapeHtml(sharedHandle.name)+'</b> — <a id="railReconnect">reconnect</a> to sync · <a id="railUnshare">disconnect</a>';
+    box.querySelector("#railReconnect").onclick=reconnectShared;
+    box.querySelector("#railUnshare").onclick=function(){disconnectShared(false);};
+  }else{
+    box.innerHTML='Shared list <b>'+escapeHtml(sharedHandle.name)+'</b>'+(sharedNote?' · '+escapeHtml(sharedNote):'')+' · <a id="railUnshare">disconnect</a>';
+    box.querySelector("#railUnshare").onclick=function(){disconnectShared(false);};
+  }
+}
+async function connectShared(){
+  if(!window.showSaveFilePicker){ alert("Sharing the list needs Chrome or Edge — this browser cannot keep a file open."); return; }
+  if(!confirm("Pick the shared list file.\n\nChoose a file in a OneDrive or SharePoint folder every colleague syncs "+
+    "(for example "+SHARED_FILE+" in the Incorp Docs Generator folder). If it already exists, choose it and "+
+    "the two lists are merged — nothing is replaced. If it does not, it is created."))return;
+  let h;
+  try{ h=await window.showSaveFilePicker({suggestedName:SHARED_FILE,
+        types:[{description:"AW company list",accept:{"application/json":[".json"]}}]}); }
+  catch(e){ return; }
+  sharedHandle=h; await idbSet("handle",h); sharedNote="";
+  renderShared(); await syncShared(true);
+}
+async function reconnectShared(){
+  if(!sharedHandle)return;
+  try{ const p=await sharedHandle.requestPermission({mode:"readwrite"}); if(p!=="granted")return; }catch(e){ return; }
+  sharedNote=""; renderShared(); await syncShared(true);
+}
+async function disconnectShared(quiet){
+  if(!quiet&&!confirm("Stop sharing?\n\nThis browser keeps its own copy of the list; the shared file is left as it is."))return;
+  sharedHandle=null; sharedNote=""; await idbDel("handle"); renderShared();
+}
+function scheduleSharedWrite(){
+  if(!sharedHandle)return;
+  clearTimeout(sharedTimer); sharedTimer=setTimeout(function(){syncShared(true);},1500);
+}
+/* Read the file, merge both ways, write back only if the file would change. */
+async function syncShared(write){
+  if(!sharedHandle||sharedBusy)return;
+  sharedBusy=true;
+  try{
+    let perm="granted";
+    try{ perm=await sharedHandle.queryPermission({mode:"readwrite"}); }catch(e){}
+    if(perm!=="granted"){ sharedNote="prompt"; renderShared(); return; }
+    let fileList=[];
+    try{ const f=await sharedHandle.getFile(); const t=await f.text();
+         if(t.trim()){ const j=JSON.parse(t); fileList=Array.isArray(j)?j:(j.companies||[]); } }
+    catch(e){ fileList=[]; }
+    const before=JSON.stringify(load());
+    const m=mergeIn(load(),fileList);
+    const after=JSON.stringify(m.list);
+    const changedHere=(after!==before);
+    if(changedHere){
+      const ls=store(); if(ls)ls.setItem(KEY,JSON.stringify(m.list.slice(0,MAX)));   /* not save(): no re-trigger */
+    }
+    const merged=m.list;
+    if(JSON.stringify(fileList)!==JSON.stringify(merged)){
+      const w=await sharedHandle.createWritable();
+      await w.write(JSON.stringify({kind:"aw-company-register",schema:1,
+        saved:new Date().toISOString(),companies:merged},null,2));
+      await w.close();
+    }
+    sharedNote="synced "+fmtTime(new Date().toISOString()).split(",")[0];
+    renderShared();
+    if(changedHere)render(m.added||m.updated?`Shared list — ${m.added} added, ${m.updated} updated`:undefined);
+  }catch(e){
+    sharedNote="sync failed: "+(e&&e.message||e); renderShared();
+  }finally{ sharedBusy=false; }
+}
+async function startShared(){
+  sharedHandle=await idbGet("handle");
+  renderShared();
+  setInterval(function(){ syncShared(false); },SHARED_POLL);
+  window.addEventListener("focus",function(){ syncShared(false); });
+  if(sharedHandle)await syncShared(true);
 }
 
 function onEdit(ev){
@@ -3149,9 +3265,13 @@ document.getElementById("railFile").addEventListener("change",function(e){
 document.getElementById("railClear").addEventListener("click",function(){window.clearHistory();});
 
 render("");
+startShared();
 
 /* ---- what the rest of the page uses ---- */
 window.AW_REGISTER={
+  /* every pack reference ever issued here or by a colleague, tombstones included,
+     so a new reference is never one that is already in use */
+  allRefs:function(){ return load().map(function(r){return r.ref||"";}).filter(Boolean); },
   list:function(){ return ordered().map(function(r){
     return {id:r.id,name:r.name,entity:r.entity,status:statusOf(r),ref:r.ref,
             uen:r.uen,incorp_date:r.incorp_date,updated:r.updated,hasData:!!r.data};

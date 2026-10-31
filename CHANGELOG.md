@@ -8,6 +8,24 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 31 October 2026 (later) — the company list can be shared with colleagues
+
+Joey: the sidebar only showed the companies incorporated on his own machine. The list stays in each
+browser's `localStorage`, but it can now be joined to **one shared JSON file** on OneDrive / SharePoint:
+"Share the list with colleagues…" in the sidebar footer picks (or creates) `AW Incorporations (shared).json`
+— same format as a backup, so an existing backup can be the shared file. The file handle is kept in
+IndexedDB, so each browser picks it once; after a restart Chrome may ask to "reconnect" (one click). The
+browser merges with the file on load, 1.5 s after every save, every minute, and whenever the window
+regains focus; the newer record wins by id, both ways. A company removed from the list becomes a
+**tombstone** (`deleted:true`) so the removal reaches colleagues instead of the company reappearing;
+re-adopting its particulars file brings it back. "Clear all" disconnects this browser from the shared
+file first, so it never empties the shared list. Pack references now start above the highest `AW-YYYY-nnnn`
+anyone in the list has issued, so two machines do not both issue 0001. Chrome / Edge only (File System
+Access API); other browsers keep the browser-only list. Prior file: `Incorporation Docs Generator
+(backup pre-shared-list 2026-10-31).html`.
+
+---
+
 ## 31 October 2026 — scenario audit; two Part 2 defects fixed
 
 Thirteen Part 1 scenarios and a full Part 2 cycle (hand-over, set-up, a 25%-crossing transfer, an
