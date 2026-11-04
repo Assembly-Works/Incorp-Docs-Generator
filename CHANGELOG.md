@@ -8,6 +8,53 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 4 November 2026 — signed CIFs go into the generator; the CRM record is drafted and approved there
+
+Joey: not everyone on the team uses Claude, so the signed Client Information Forms must be able to go
+straight into the generator, the AW CRM record must be drafted and **approved by a person before anything
+is loaded**, and the ID number and date of birth are to be stated plainly rather than held back. Four
+additions to `Incorporation Docs Generator.html`, all on the Part 1 tab:
+
+- **Start from the signed Client Information Form** (new card above section 1). Drop the completed CIFs —
+  the company form plus one Individual / Corporate form per director and shareholder, English or Chinese,
+  Word format. They are read in the browser (JSZip + DOMParser; nothing is uploaded), with the same rules
+  as `tools/cif_to_crm.py`: two-, three- and four-cell rows, tick boxes held in a nested one-row table,
+  a ☐ No / ☐ Yes table that follows its question as a paragraph, `<w:br/>` line breaks. Every value is
+  listed with the box it will fill before anything is filled; individual forms are matched to the
+  directors and shareholders on the company form by name or ID, and a form that matches nobody asks
+  where it goes. "Fill the intake with these" fills the empty form (paid-up per holding split pro rata
+  from the company totals), tints what it filled green (`.from-cif`, until edited — re-applied on reopen),
+  and remembers which forms were read (`rec.cif`). KYC declarations (PEP, sanctions, source of wealth…)
+  are not printed anywhere; they are carried into the CRM record as notes.
+- **10 · AW CRM record** (new card after section 9). "Build the CRM record from this intake" builds the
+  whole record from `collect()` — organisation, registered address and contact channels, one person per
+  director / shareholder / officer / secretary / nominee (given and family names, nationality ISO2,
+  residency, ID type **and number**, **date of birth**, expiry, PEP flag, email, phone, residential
+  address), corporate shareholders, every relationship with its attributes (director_of, officer_of,
+  shareholder_of with shares / class / pct / nominee, controller_of ≥25%, secretary_of), notes and a
+  "to confirm" list (name split guessed, NRIC holder citizen-or-PR, missing ID or DOB). Someone approves
+  it by name; any later change to the intake marks the approval stale and it must be rebuilt and approved
+  again (hash of the record). "Mark as loaded into the AW CRM" records who loaded it and the CRM reference.
+  The record is written as `CRM Record (COMPANY).json` with the pack (status draft / approved in the file
+  and in the manifest note), by "Save the CRM record file…", and again by the Part 2 set-up run with the
+  UEN, date and `lifecycleStatus: live` filled in for the write-back. The generator never writes to the
+  AW CRM itself — the approved file is what gets loaded.
+- **Process strip** under the tabs for the open company: CIF read → intake checked → CRM record approved →
+  pack generated → loaded into AW CRM → incorporated → registers & certificates issued → CRM updated with
+  UEN (the last is ticked by hand). The sidebar row shows a "CRM approved / CRM ✓" chip.
+- `AW_REGISTER.current()` / `AW_REGISTER.meta(fields)` for the extra keys on a company record (`cif`,
+  `crm`); both travel in the shared company list.
+
+`tools/cif_to_crm.py` reads the 1 Nov 2026 Individual and Corporate forms again (depth-counted rows,
+cells and tables; `First Name` / `Last Name`; Chinese dates; corporate customer form) and its
+`console_only` block now simply states the ID number and date of birth. Verified headless (Playwright,
+`tools/tests/cif/`): four EN forms and two ZH forms read → intake filled → record approved → edit marks it
+stale → re-approved → pack of 10 files incl. the CRM record → reload keeps the tints → Part 2 set-up with
+UEN → register book, RORC register, three certificates and the re-issued CRM record. Prior file:
+`Incorporation Docs Generator (backup pre-cif-crm 2026-11-04).html`.
+
+---
+
 ## 31 October 2026 (later) — the company list can be shared with colleagues
 
 Joey: the sidebar only showed the companies incorporated on his own machine. The list stays in each

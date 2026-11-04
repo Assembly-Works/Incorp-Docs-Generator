@@ -13,8 +13,9 @@ The form type is detected from its title. Output shape:
   crm.addresses   arguments for crm_create_address  (kind, line1, postalCode, country)
   crm.contacts    arguments for crm_add_contact_channel / crm_create_customer_contact
   crm.relationships  director_of / shareholder_of / controller_of rows with attributes
-  crm.console_only   identity numbers and dates of birth — the CRM's MCP tools never accept
-                     these; they are keyed in the CRM console by a person
+  crm.console_only   identity numbers and dates of birth, stated plainly (Joey, 4 Nov 2026) —
+                     the CRM's MCP tools still do not accept them, so they are keyed in the CRM
+                     console by a person from this block
   kyc             screening inputs (PEP, sanctions, nominee, EP) — not CRM fields today;
                   carried as labels / notes until Kiaqi adds them
 
@@ -31,8 +32,30 @@ T_RE = re.compile(r'<w:t(?: [^>]*)?>(.*?)</w:t>', re.S)
 TICKED = "☒☑✓✔■"
 CJK = re.compile(r'[　-〿㐀-䶿一-鿿＀-￯]')
 
+def split_cells(tr):
+    """Top-level <w:tc> blocks of a row, nested tables kept inside their cell."""
+    out, depth, start = [], 0, None
+    for m in re.finditer(r'<w:tc>|</w:tc>', tr):
+        if m.group(0) == '<w:tc>':
+            if depth == 0: start = m.start()
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0 and start is not None: out.append(tr[start:m.end()]); start = None
+    return out
+def split_rows(tbl):
+    """Top-level <w:tr> blocks of a table."""
+    out, depth, start = [], 0, None
+    for m in re.finditer(r'<w:tr[ >]|</w:tr>', tbl):
+        if m.group(0) != '</w:tr>':
+            if depth == 0: start = m.start()
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0 and start is not None: out.append(tbl[start:m.end()]); start = None
+    return out
 def para_texts(xml_fragment):
-    return [html.unescape(''.join(T_RE.findall(p))) for p in P_RE.findall(xml_fragment)]
+    return [html.unescape(''.join(T_RE.findall(p.replace('<w:br/>', '<w:t>\n</w:t>')))) for p in P_RE.findall(xml_fragment)]
 
 _ZH_MAP = None
 def zh_map():
@@ -79,21 +102,58 @@ def parse_checkbox(value):
     return [p for p in picked if p]
 
 def read_form(path):
+    """Rows come as label|value, label|value|label|value, or question|☐ No|☐ Yes; a value cell may
+    hold its tick boxes in a nested one-row table (the 1 Nov 2026 Individual / Corporate forms), and a
+    one-row ☐ No | ☐ Yes table may follow its question as a plain paragraph. Same rules as the
+    in-browser reader in Incorporation Docs Generator.html (readCif)."""
     xml = zipfile.ZipFile(path).read('word/document.xml').decode('utf-8')
+    body = xml.split('<w:body>', 1)[-1]
     title = ' '.join(t for t in para_texts(xml.split('<w:tbl>')[0]) if t.strip())
     rows, tables = {}, []
-    for tbl in re.findall(r'<w:tbl>.*?</w:tbl>', xml, re.S):
-        grid = []
-        for tr in TR_RE.findall(tbl):
-            cells = TC_RE.findall(tr)
-            texts = ['\n'.join(t for t in para_texts(c) if t.strip()) for c in cells]
+    def add(lab, v):
+        v = v.strip()
+        if lab and lab not in rows:
+            rows[lab] = parse_checkbox(v) if ('☐' in v or any(ch in v for ch in TICKED)) else v
+    def cell_text(c):
+        # strip nested tables for the label; keep them (their text) for the value
+        own = re.sub(r'<w:tbl>.*?</w:tbl>', '', c, flags=re.S)
+        t = '\n'.join(x for x in para_texts(own) if x.strip())
+        return t if t.strip() else '\n'.join(x for x in para_texts(c) if x.strip())
+    # top-level tables with the paragraph that precedes each
+    # walk the body: top-level tables (depth-counted, so a nested table stays inside its cell)
+    # and the paragraphs between them
+    items, depth, start, cursor = [], 0, None, 0
+    for m in re.finditer(r'<w:tbl>|</w:tbl>', body):
+        if m.group(0) == '<w:tbl>':
+            if depth == 0:
+                start = m.start()
+                for pm in re.finditer(r'<w:p[ >].*?</w:p>|<w:p/>', body[cursor:start], re.S): items.append(('p', pm.group(0)))
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0 and start is not None:
+                items.append(('tbl', body[start:m.end()])); cursor = m.end(); start = None
+    last_para = ''
+    for kind, frag in items:
+        if kind == 'p':
+            t = ''.join(T_RE.findall(frag)).strip()
+            if t: last_para = html.unescape(t)
+            continue
+        tbl = frag
+        grid, first = [], True
+        for tr in split_rows(tbl):
+            cells = split_cells(tr)
+            texts = [cell_text(c) for c in cells]
             grid.append(texts)
-            if len(cells) == 2:
-                lab = english_label(cells[0])
-                if lab and lab not in rows:
-                    v = texts[1].strip()
-                    rows[lab] = parse_checkbox(v) if ('☐' in v or any(ch in v for ch in TICKED)) else v
+            if first and last_para and len(cells) >= 2 and all(('☐' in t or any(ch in t for ch in TICKED)) for t in texts):
+                add(english_label('<w:p>' + ''.join(f'<w:t>{html.escape(last_para)}</w:t>') + '</w:p>'), '   '.join(texts))
+            elif len(cells) == 2: add(english_label(cells[0]), texts[1])
+            elif len(cells) == 4: add(english_label(cells[0]), texts[1]); add(english_label(cells[2]), texts[3])
+            elif len(cells) == 3 and ('☐' in texts[1] + texts[2] or any(ch in texts[1] + texts[2] for ch in TICKED)):
+                add(english_label(cells[0]), texts[1] + '   ' + texts[2])
+            first = False
         tables.append(grid)
+        last_para = ''
     return title, rows, tables
 
 def get(rows, prefix, default=""):
@@ -133,10 +193,12 @@ def iso_date(s):
     if m: return m.group(0)
     m = re.search(r'(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})', s)
     if m: return f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}"
-    m = re.search(r'(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})', s)
+    m = re.search(r'(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})', s)
     if m:
         mon = "jan feb mar apr may jun jul aug sep oct nov dec".split().index(m.group(2).lower()[:3]) + 1
         return f"{m.group(3)}-{mon:02d}-{int(m.group(1)):02d}"
+    m = re.search(r'(\d{4})年(\d{1,2})月(\d{1,2})日', s)
+    if m: return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
     return ""
 
 def split_address(addr):
@@ -151,7 +213,7 @@ def split_address(addr):
 RESIDENCY = [("citizen", "citizen"), ("pr", "pr"), ("ep", "ep"), ("sp", "sp"), ("wp", "wp"), ("dp", "dp"), ("ltvp", "ltvp"), ("foreigner", "foreigner"), ("pass holder", "unknown")]
 
 def individual(rows):
-    full = get(rows, "Full Legal Name"); given = get(rows, "Given Name"); family = get(rows, "Family Name")
+    full = get(rows, "Full Legal Name"); given = get(rows, "Given Name") or get(rows, "First Name"); family = get(rows, "Family Name") or get(rows, "Last Name")
     if full and not (given or family):
         parts = full.split(); family = parts[-1] if len(parts) > 1 else ""; given = ' '.join(parts[:-1]) or full
     res = get(rows, "Singapore Residency Status", [])
@@ -160,7 +222,8 @@ def individual(rows):
         for key, code in RESIDENCY:
             if opt.lower().startswith(key): residency = code; break
     idtype = get(rows, "Identification Type", [])
-    idtype = {"nric": "nric", "fin": "fin", "passport": "passport"}.get((idtype[0].lower() if idtype else ""), "other") if idtype else None
+    idtype = (idtype[0] if isinstance(idtype, list) and idtype else idtype if isinstance(idtype, str) else "").strip()
+    idtype = ({"nric": "nric", "fin": "fin", "passport": "passport"}.get(idtype.lower().split()[0], "other") if idtype else None)
     nat = iso2(get(rows, "Nationality (primary)"))
     expiry = iso_date(get(rows, "Identity Expiry Date"))
     person = {k: v for k, v in {
@@ -172,7 +235,7 @@ def individual(rows):
         "idExpiry": expiry if idtype in ("nric", "fin", "other") and expiry else None,
         "passportCountry": (iso2(get(rows, "Country of Issue")) or nat or None) if idtype == "passport" else None,
         "passportExpiry": expiry if idtype == "passport" and expiry else None,
-        "pepFlag": any(o.lower().startswith("yes") for o in get(rows, "Are you a PEP", [])),
+        "pepFlag": any(o.lower().startswith("yes") for o in (get(rows, "Are you a PEP", []) or get(rows, "Are you a Politically", []) or get(rows, "您是否为 PEP", []))),
         "email": get(rows, "Email Address") or None,
     }.items() if v not in (None, "", [])}
     nominee = get(rows, "Acting as a nominee", [])
@@ -200,12 +263,12 @@ def individual(rows):
 def table_rows(tables, header_starts):
     for grid in tables:
         for i, r in enumerate(grid):
-            if r and r[0].strip().startswith(header_starts):
+            if r and len(r) >= 5 and (r[0].strip().startswith(header_starts) or re.search(r'name|姓名', r[1] or '', re.I) and re.search(r'shares|股份', r[4] or '', re.I)):
                 return [row for row in grid[i + 1:] if len(row) >= 5 and any(c.strip() for c in row[1:])]
     return []
 
 def company(rows, tables, new):
-    name = get(rows, "Proposed Company Name – 1st") if new else get(rows, "Company / Entity Name")
+    name = get(rows, "Proposed Company Name – 1st") if new else (get(rows, "Company / Entity Name") or get(rows, "Company Name"))
     fye = get(rows, "Financial Year End")
     fye_txt = ' '.join(fye) if isinstance(fye, list) else fye
     fm = re.search(r'(\d{1,2})\s*([A-Za-z]{3})', fye_txt)
@@ -278,6 +341,12 @@ def main():
     elif "NEW INCORPORATION" in t or "新公司注册" in title: form = "new_incorporation"; crm, kyc = company(rows, tables, True)
     elif "EXISTING COMPANY" in t or "现有公司" in title: form = "existing_company"; crm, kyc = company(rows, tables, False)
     elif "OVERSEAS" in t or "境外" in title: form = "overseas_corporate"; crm, kyc = company(rows, tables, False); crm["organisation"].update({"entityType": "foreign_company", "category": "foreign_entity"})
+    elif "CORPORATE" in t or "公司客户" in title or "企业客户" in title:
+        form = "corporate_customer"; crm, kyc = company(rows, tables, False)
+        country = get(rows, "Country of Incorporation")
+        crm["organisation"]["legalName"] = crm["organisation"].get("legalName") or get(rows, "Company Name")
+        if country and not re.search(r"singapore|新加坡", country, re.I): crm["organisation"].update({"entityType": "foreign_company", "category": "foreign_entity"})
+        crm["organisation"]["countryOfIncorporation"] = iso2(country) or country
     else: form = "unknown"; crm, kyc = {}, {}
     out = {"form": form, "source_file": str(args[0]), "crm": crm, "kyc": kyc, "raw": rows}
     js = json.dumps(out, ensure_ascii=False, indent=2)
