@@ -1,0 +1,22 @@
+const {chromium}=require('playwright');const path=require('path');const fs=require('fs');const JSZip=require('jszip');
+(async()=>{
+ const b=await chromium.launch();const ctx=await b.newContext({acceptDownloads:true});const pg=await ctx.newPage();pg.on('dialog',d=>d.accept());pg.on('pageerror',e=>console.log('PAGEERROR',e.message));
+ await pg.goto('file://'+path.resolve('out2.html'));
+ await pg.evaluate(()=>loadSample()); await pg.waitForTimeout(800);
+ const [dl]=await Promise.all([pg.waitForEvent('download'),pg.evaluate(()=>generatePack())]);
+ const zp=path.resolve('e2e','sample.zip'); await dl.saveAs(zp);
+ const z=await JSZip.loadAsync(fs.readFileSync(zp)); console.log('sample pack:',Object.keys(z.files).join(' | '));
+ console.log('status:',await pg.$eval('#genstatus',e=>e.innerText.slice(0,300)));
+ const id=await pg.evaluate(()=>AW_REGISTER.list()[0].id);
+ await pg.evaluate(()=>showPart(2)); await pg.evaluate(id=>AW_P2_OPEN(AW_REGISTER.get(id)),id); await pg.waitForTimeout(400);
+ await pg.fill('#setupUen','202612345K'); await pg.fill('#setupDate','2026-12-01'); await pg.click('#setupGo'); await pg.waitForTimeout(2500);
+ console.log('say:',await pg.$eval('#p2msg, #msg, .say',e=>e.innerText.slice(0,300)).catch(()=>'')); 
+ await pg.evaluate(()=>{document.getElementById('toFolder').checked=false;});
+ const dls=[]; pg.on('download',d=>dls.push(d)); await pg.click('#genBtn'); await pg.waitForTimeout(7000);
+ console.log('part2:',dls.map(d=>d.suggestedFilename()).join(' | '));
+ const r=dls.find(d=>d.suggestedFilename().startsWith('05')); const rp=path.resolve('e2e','05.docx'); await r.saveAs(rp);
+ const rz=await JSZip.loadAsync(fs.readFileSync(rp)); const x=(await rz.file('word/document.xml').async('string')).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+ console.log('UEN in reso:',x.includes('202612345K'),'date:',x.includes('1 December 2026'),'markers left:',(x.match(/«[^»]+»/g)||[]).join(','),'| ___ lines:',(x.match(/_{6,}/g)||[]).length);
+ console.log(x.slice(0,700));
+ await b.close();
+})();

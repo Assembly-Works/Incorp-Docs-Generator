@@ -3,3 +3,9 @@ Director's and Member's — generated from E, G and H), share certificates withi
 director and the secretary), the printed RORC / ROND / RONS for the client's file (the Excel register book stays with
 us), and a covering note on first obligations (FYE, first AGM/AR, annual controller verification, duty to report
 changes in controllers or nominee arrangements).
+
+Added 5 November 2026: I - Director's Shareholding Notice (s165) - on becoming a director (the s165(1)(a) notice each
+director who takes shares gives the company within 2 business days — the generator writes it as document 11 with
+the resolutions, registers and certificates) and I2 - ... - change in interest (Joey's s165(1)(b) template; the
+generator writes one per affected director after a transfer, allotment or buy-back). Both use {Field} markers and
+{#holdings} / {#transactions} row loops, not the «guillemet» markers of A–H.

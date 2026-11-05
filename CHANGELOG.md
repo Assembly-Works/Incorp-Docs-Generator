@@ -8,6 +8,53 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 5 November 2026 — Director's Shareholding Notice (section 165)
+
+Joey's `DirectorShareholdingNotice.template.docx` joins the stage-3 templates as two files:
+`I - Director's Shareholding Notice (s165) - on becoming a director.docx` (the s165(1)(a) notice, derived
+from Joey's template with the "change" wording adjusted) and `I2 - … - change in interest.docx` (Joey's
+template as sent, s165(1)(b)). Both are embedded as `window.DSN_TEMPLATES`. The template uses `{Field}`
+markers and `{#holdings}…{/holdings}` / `{#transactions}…{/transactions}` table-row loops, so Part 2 has a
+small `mergeCurly()` for it (paragraph-joined text, row cloning; header too).
+
+- **Set-up run** (after incorporation): `11 - Notice of Director's Interest in Shares (s165) (COMPANY).docx`
+  — one notice per director who takes shares at incorporation, dated the incorporation date, holdings
+  Nil → acquired, "Subscriber shares taken on the incorporation of the Company", consideration from the
+  paid-up amount; nominee shareholders get "Registered holder, as nominee for …". Combined into one file.
+- **Case run** (transfer / allotment / buy-back): one `Notice of Director's Interest in Shares (s165) -
+  NAME (COMPANY).docx` per director whose active holdings changed between the book as loaded and the
+  book as applied — before / acquired or disposed of / after per class, change date = the case date,
+  notice date = today, transactions from the case labels. The COMPANY sheet of the register book now
+  carries a `Directors` line (name (ID); …) so a later case can tell a director from any other holder;
+  an older book without it produces no notice and says so.
+- Not built: the s164 register of directors' shareholdings itself (the 3-day entry the notice triggers).
+
+---
+
+## 4 November 2026 (later) — the resolutions move to after incorporation
+
+Joey: the Directors' and Members' Resolutions are passed by the company, so they can only be made
+once ACRA has incorporated it. The sequence is now KYC (CIFs, Artemis, CRM record approved) →
+document 00 Confirmation of Particulars signed by the client + the consents (01 Engagement Letter,
+02 Form 45, 03 Form 45B, 04 Nominee Director Agreement) + 06 RORC Notices (kept in this stage at
+Joey's choice, signed in the same session) → lodge with ACRA → then, in one Part 2 run, 05 Resolutions
+together with the register book 07, registers 08–10 and the first share certificates.
+
+- Part 1's pack is now 00–04 and 06. The 27 Oct 2026 pre-print of 08–10 and the certificates is
+  withdrawn (`AW_PREPRINT` is still defined, no longer called).
+- The merge values that both halves need are computed once in `mergeBase(d, genDate)`, factored out
+  of `generatePack()`; `window.AW_RESOLUTIONS(data)` builds 05 from the same collected intake with
+  the real UEN and incorporation date («Company_UEN», «Company_Reg_Date» in the First Directors'
+  Resolution; the Director's and Member's Resolutions keep their by-hand date line). Part 2's set-up
+  run (`S.fresh`) adds it to the client-folder files beside 07–10 and the certificates.
+- Process strip: "Confirmation & consents out" → "Particulars confirmed (signed)" (ticked by hand,
+  before lodging) → … → "Resolutions, registers & certificates issued".
+- Tab and header wording follow the new order. Verified headless: sample pack = 6 files without 05;
+  Part 2 set-up writes 05 carrying UEN 202612345K and "1 December 2026", 07, 08 and the certificates;
+  the CIF → CRM → pack → Part 2 run from earlier today still passes.
+
+---
+
 ## 4 November 2026 — signed CIFs go into the generator; the CRM record is drafted and approved there
 
 Joey: not everyone on the team uses Claude, so the signed Client Information Forms must be able to go
