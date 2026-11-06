@@ -8,6 +8,21 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 6 November 2026 (later) — Engagement Letter: no "Schedule A"; Register of Members and of Directors & Secretaries printed
+
+Joey: remove the Schedule A wording. Clause 3 of template A (stage-2 file, master pack section A, and the
+embedded copy) now reads "The agreed fees for this engagement are as set out in our quotation accepted by
+the Client and in the invoice issued for the engagement." instead of pointing to a schedule that never
+existed. On the open audit item about the registers the invoice promises, the Part 2 set-up run now also
+prints `15 - Register of Members` (one line per holder per class, from the live certificate rows —
+`membersFromRows()`) and `16 - Register of Directors and Secretaries` (directors incl. the nominee, a
+non-director CEO, the secretary, appointed on the incorporation date); a later case run re-prints the
+Register of Members. Both carry a footer saying the operative registers for a private company are ACRA's
+electronic ones (s196A / s173) and these are the company's working copies. Not touched, still for decision:
+the NDA issuing entity vs the CSP registration (s145A) and NDA cl 10.2 / 11.3.
+
+---
+
 ## 6 November 2026 — audit fixes: no double allotment, 45B limbs struck, s171(1E) guard, s164 register, RORC columns, ROND/RONS notices, keying sheet
 
 Joey asked for an audit of the whole incorporation process against the firm's review checklist and approved the
