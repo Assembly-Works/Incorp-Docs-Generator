@@ -8,6 +8,17 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 6 November 2026 (night) — several Client Information Forms, added one after another
+
+Joey: only one CIF could be attached. The picker always allowed multi-select, but each selection replaced
+the previous one, so adding the company form first and the individual forms afterwards lost the first.
+Each selection is now ADDED to the forms already read (`addCifFiles()`; a file of the same name replaces
+its earlier read); the review line lists every form with a × to drop it, "add another form…" and "start
+over"; forms can also be dragged onto the card. Verified headless: company .docx, then an individual .pdf,
+then two more .docx in three separate selections → one review of four forms; removing one re-plans.
+
+---
+
 ## 6 November 2026 (evening) — Client Information Forms as PDF
 
 Joey: the generator could not read a CIF returned as a PDF. The Part 1 CIF card now takes `.pdf` as well as

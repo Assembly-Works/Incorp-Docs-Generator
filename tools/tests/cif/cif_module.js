@@ -293,7 +293,7 @@ function renderPlan(plan){
   const box=$("cifReview"); if(!box)return;
   const row=(what,val,to)=>`<tr><td>${hx(what)}</td><td>${hx(val)}</td><td class="meta">${hx(to)}</td></tr>`;
   const FIELD_NAMES={company_name:"Company name",uen:"UEN",reg_date:"Incorporation date",reg_office:"Registered office",ssic1:"Primary SSIC code",ssic1d:"Primary SSIC description",ssic2:"Secondary SSIC code",ssic2d:"Secondary SSIC description",cur:"Currency",shares_total:"Total shares",amt:"Paid-up capital",constitution:"Constitution",co_email:"Company email",co_phone:"Company phone",fye_date:"First FYE",nd_on:"Nominee director service",secretary:"Secretary",sec_name:"Secretary name",nd_nom:"Authorised person (NDA)",nd_nomid:"Authorised person ID",nd_nomaddr:"Authorised person address"};
-  let h=`<div class="meta" style="margin-bottom:6px">Read ${plan.files.length} form(s): ${plan.files.map(f=>hx(f.file)+" <i>("+f.form.replace(/_/g," ")+(f.ocr?", OCR":"")+")</i>").join(" · ")}</div>`;
+  let h=`<div class="meta" style="margin-bottom:6px">Read ${plan.files.length} form(s): ${plan.files.map(f=>hx(f.file)+" <i>("+f.form.replace(/_/g," ")+(f.ocr?", OCR":"")+")</i> <a href=\"#\" title=\"Remove this form\" onclick=\"removeCifFile('"+hx(f.file).replace(/'/g,"\\'")+"');return false;\">×</a>").join(" · ")} — <a href="#" onclick="document.getElementById('cifFiles').click();return false;">add another form…</a> · <a href="#" onclick="clearCifFiles();return false;">start over</a></div>`;
   h+=`<table class="cifT"><thead><tr><th>What the form says</th><th>Value</th><th>Goes to</th></tr></thead><tbody>`;
   for(const k in plan.fields)h+=row(FIELD_NAMES[k]||k,plan.fields[k]===true?"Yes":plan.fields[k],"Section 1–7 · "+k);
   plan.directors.forEach((d,i)=>h+=row(`Director ${i+1}`,[d.name,d.id_type+" "+d.id_no,d.nationality,d.dob,d.address,d.email,d.contact].filter(Boolean).join(" · ")+(d.is_md?" · MD":"")+(d.is_ceo?" · CEO":""),"Section 3"+(d.cif?" · particulars from "+d.cif:" · no Individual CIF matched — ID/DOB/address still to key")));
@@ -316,20 +316,42 @@ function renderPlan(plan){
 }
 
 window.__cifEnglishLabel=englishLabel; window.__cifParseChecks=parseChecks;
+/* Forms are added one at a time or several at once; each selection is ADDED to the ones
+   already read (the picker allows multi-select, but most people add the company form first and
+   the individual forms afterwards). A form of the same name replaces the earlier read. */
 window.readCifFiles=async function(input){
   const files=Array.from(input.files||[]); if(!files.length)return;
+  await addCifFiles(files); input.value="";
+};
+async function addCifFiles(files){
   const st=$("cifStatus"); st.textContent="Reading…";
+  const kept=(window.__cifReads||[]).filter(r=>!files.some(f=>f.name===r.file));
   const reads=[], bad=[];
   for(const f of files){ try{
+      if(!/\.(docx|pdf)$/i.test(f.name)){ bad.push(f.name+": only Word (.docx) or PDF forms can be read"); continue; }
       if(/\.pdf$/i.test(f.name)){ if(!window.readCifPdf)throw new Error("PDF reading is not available in this copy"); reads.push(await readCifPdf(f,m=>{st.textContent=f.name+": "+m;})); }
       else reads.push(await readCif(f));
     }catch(e){ bad.push(f.name+": "+(e.message||e)); } }
-  input.value="";
-  if(!reads.length){ st.textContent="Could not read: "+bad.join("; "); return; }
-  window.__cifReads=reads; PLAN=buildPlan(reads);
+  const all=kept.concat(reads);
+  if(!all.length){ st.textContent="Could not read: "+bad.join("; "); return; }
+  window.__cifReads=all; PLAN=buildPlan(all);
   st.textContent=bad.length?("Skipped "+bad.join("; ")):"";
   renderPlan(PLAN);
+}
+window.removeCifFile=function(name){
+  const all=(window.__cifReads||[]).filter(r=>r.file!==name);
+  window.__cifReads=all;
+  if(!all.length){ PLAN=null; $("cifReview").style.display="none"; $("cifReview").innerHTML=""; $("cifStatus").textContent=""; return; }
+  PLAN=buildPlan(all); renderPlan(PLAN);
 };
+window.clearCifFiles=function(){ window.__cifReads=[]; PLAN=null; $("cifReview").style.display="none"; $("cifReview").innerHTML=""; $("cifStatus").textContent=""; };
+/* drag-and-drop onto the card */
+document.addEventListener("DOMContentLoaded",function(){
+  const card=$("cifCard"); if(!card)return;
+  card.addEventListener("dragover",e=>{ e.preventDefault(); card.classList.add("drop"); });
+  card.addEventListener("dragleave",()=>card.classList.remove("drop"));
+  card.addEventListener("drop",e=>{ e.preventDefault(); card.classList.remove("drop"); const fs=Array.from(e.dataTransfer.files||[]); if(fs.length)addCifFiles(fs); });
+});
 
 /* fill the live form from the plan, tag what was filled, remember it on the company */
 window.applyCifPlan=function(){
