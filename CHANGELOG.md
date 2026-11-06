@@ -8,6 +8,33 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 6 November 2026 (evening) — the CIF importer reads PDFs
+
+Joey: "the generator cannot read pdf, fix it". The Part 1 CIF card now takes `.pdf` as well as `.docx`.
+pdf.js 3.11.174 (legacy build + worker, Apache-2.0) is embedded so the file stays offline-capable (it is
+now ~2.2 MB). `readCifPdf()` reads each page's text layer with positions, groups items into lines and
+segments, and reconstructs the form by **label matching**: a segment equal to (or the start of) one of the
+249 known CIF labels (`window.CIF_PDF_LABELS`, extracted from every EN/ZH/Artemis CIF template) opens that
+field; text to its right or on following lines in the value column is the value; label-column text under a
+label is its description and is dropped; ALL-CAPS label-column text is a section heading and closes the
+field; running headers/footers ("Assembly Works | CIF…", "Page n of m") are skipped; ☐/☒ come through as
+characters; the shareholding table is read by column x-positions (header + wrapped header lines, numbered
+rows). The result has the Word reader's shape, so the review table, the fill and the CRM record are unchanged.
+A page with no text layer is rendered and sent to **Tesseract.js (CDN, eng+chi_sim)** — first use needs the
+internet and downloads the language data; every OCR'd form is flagged in the review ("check every value;
+ticks and handwriting do not read reliably"). Offline, a scanned PDF fails with a plain message.
+
+Also: Chinese dates with spaces ("1990 年 8 月 15 日", as PDF text extraction renders them) parse; one-character
+Chinese labels ("名") are in the label list.
+
+Verified headless: the four EN forms and the two ZH forms as LibreOffice-exported PDFs read to the same
+review table as the Word originals (`tools/tests/cif/pdf/`, `e2e_pdf_en.js`, `e2e_pdf_zh.js`); word-level
+items (as OCR hands them over) reconstruct the Individual form (`e2e_pdf_words.js`). The OCR path itself
+could not be exercised from the test container (the CDN is blocked there) — first real scan on Joey's
+machine is the test. Word and PDF end-to-end suites still green.
+
+---
+
 ## 6 November 2026 (later) — Engagement Letter: no "Schedule A"; Register of Members and of Directors & Secretaries printed
 
 Joey: remove the Schedule A wording. Clause 3 of template A (stage-2 file, master pack section A, and the
