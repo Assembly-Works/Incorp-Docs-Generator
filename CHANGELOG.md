@@ -8,49 +8,29 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
-## 6 November 2026 (evening) — the CIF importer reads PDFs
-
-Joey: "the generator cannot read pdf, fix it". The Part 1 CIF card now takes `.pdf` as well as `.docx`.
-pdf.js 3.11.174 (legacy build + worker, Apache-2.0) is embedded so the file stays offline-capable (it is
-now ~2.2 MB). `readCifPdf()` reads each page's text layer with positions, groups items into lines and
-segments, and reconstructs the form by **label matching**: a segment equal to (or the start of) one of the
-249 known CIF labels (`window.CIF_PDF_LABELS`, extracted from every EN/ZH/Artemis CIF template) opens that
-field; text to its right or on following lines in the value column is the value; label-column text under a
-label is its description and is dropped; ALL-CAPS label-column text is a section heading and closes the
-field; running headers/footers ("Assembly Works | CIF…", "Page n of m") are skipped; ☐/☒ come through as
-characters; the shareholding table is read by column x-positions (header + wrapped header lines, numbered
-rows). The result has the Word reader's shape, so the review table, the fill and the CRM record are unchanged.
-A page with no text layer is rendered and sent to **Tesseract.js (CDN, eng+chi_sim)** — first use needs the
-internet and downloads the language data; every OCR'd form is flagged in the review ("check every value;
-ticks and handwriting do not read reliably"). Offline, a scanned PDF fails with a plain message.
-
-Also: Chinese dates with spaces ("1990 年 8 月 15 日", as PDF text extraction renders them) parse; one-character
-Chinese labels ("名") are in the label list.
-
-Verified headless: the four EN forms and the two ZH forms as LibreOffice-exported PDFs read to the same
-review table as the Word originals (`tools/tests/cif/pdf/`, `e2e_pdf_en.js`, `e2e_pdf_zh.js`); word-level
-items (as OCR hands them over) reconstruct the Individual form (`e2e_pdf_words.js`). The OCR path itself
-could not be exercised from the test container (the CDN is blocked there) — first real scan on Joey's
-machine is the test. Word and PDF end-to-end suites still green.
-
----
-
 ## 6 November 2026 (evening) — Client Information Forms as PDF
 
-Joey: the generator could not read a CIF returned as a PDF. It now can. pdf.js 3.11.174 (library + worker,
-~1.5 MB) is embedded in `Incorporation Docs Generator.html`, so a PDF saved from Word or filled in Acrobat is
-read offline: the text layer's positioned items are grouped into lines, split into cells at column
-boundaries (learned from where cells start across the whole document, so justified text is not split), and
-read with the CIF label dictionary (`window.CIF_LABELS_EN`, extracted from the EN forms, plus the ZH map):
-a known label starts a row, text in the value column is the value (over line and page breaks), text in the
-label column is the label's own hint and is ignored, ☐ / ☒ survive as glyphs, and the shareholding table is
-read by header column positions (`tools/tests/cif/pdf_cif.js`, `window.CIF_PDF`). The result has the Word
-reader's shape, so the review table, the fill and the CRM record are unchanged. A scanned PDF (no text
-layer) goes through Tesseract.js (eng + chi_sim), fetched from jsDelivr the first time — internet needed —
-and the review notes that tick-box answers cannot come from a scan. Verified headless on PDFs exported
-from the six filled fixtures (EN company + two individuals + corporate; ZH company + individual): same
-intake as from the Word files. The OCR path could not be exercised in the test container (CDN blocked);
-it fails with a plain message when the engine cannot load.
+Joey: the generator could not read a CIF returned as a PDF. The Part 1 CIF card now takes `.pdf` as well as
+`.docx`. pdf.js 3.11.174 (legacy build + worker, Apache-2.0) is embedded so the file stays offline-capable
+(it is now ~2.3 MB). A PDF saved from Word or filled in Acrobat is read from its text layer: positioned items
+are grouped into lines and split into cells at column boundaries learned from where cells start across the
+whole document (so justified text is not split), then read with the CIF label dictionary
+(`tools/cif_labels_en.json` → `window.CIF_LABELS_EN`, plus the ZH map): a known label opens a row, text in
+the value column is the value (over line and page breaks), label-column text under a label is its hint and
+is dropped, ALL-CAPS headings close the row, running headers/footers are skipped, ☐ / ☒ survive as glyphs,
+and the shareholding table is read by header column positions (wrapped header lines, numbered rows, a
+squeezed "shares %" cell split). Reader: `tools/tests/cif/pdf_cif.js` (`window.CIF_PDF`, usable in Node
+too); the browser glue (`window.readCifPdf`, OCR) lives in `cif_module.js`. The result has the Word
+reader's shape, so the review table, the fill and the CRM record are unchanged. A page with no text layer
+is rendered and sent to Tesseract.js (eng + chi_sim), fetched from jsDelivr the first time — internet
+needed — and the review notes that tick-box answers cannot come from a scan. Chinese dates with spaces
+("1990 年 8 月 15 日", as PDF extraction renders them) parse. An earlier reader of the same design
+(`pdf_module.js`, commit 0f8a9b3) is superseded by this one.
+
+Verified headless: the four EN forms and the two ZH forms as LibreOffice-exported PDFs
+(`tools/tests/cif/pdf/`, `e2e_pdf_cif.js`) read to the same intake as the Word originals; the OCR path
+could not be exercised from the test container (CDN blocked) — the first real scan on Joey's machine is the
+test; it fails with a plain message when the engine cannot load. Word end-to-end suites still green.
 
 ---
 
