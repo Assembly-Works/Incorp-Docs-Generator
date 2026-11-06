@@ -108,6 +108,40 @@ async function readCif(file){
   return {file:file.name,form,title:t,rows,raw,tables};
 }
 
+/* ---- a PDF: the text layer through pdf.js (embedded); a scanned page through OCR ---- */
+window.readCifPdf=async function(file,status){
+  const lib=window.pdfjsLib; if(!lib||!window.CIF_PDF)throw new Error("the PDF reader is not in this copy of the generator");
+  if(!lib.GlobalWorkerOptions.workerSrc){ const src=document.getElementById("pdfjsWorkerSrc"); if(src)lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([src.textContent],{type:"text/javascript"})); }
+  const data=new Uint8Array(await file.arrayBuffer());
+  const r=await window.CIF_PDF.readPdfItems(data,lib);
+  let items=r.items, ocr=false;
+  const scanned=[]; for(let p=1;p<=r.pages;p++){ if(items.filter(i=>i.page===p&&i.s.trim()).length<12)scanned.push(p); }
+  if(scanned.length){ items=items.concat(await ocrPages(r.doc,scanned,file.name,status||(()=>{}))); ocr=true; }
+  const out=window.CIF_PDF.parseItems(items); out.file=file.name; out.ocr=ocr;
+  if(!Object.keys(out.rows).length)throw new Error("no form fields could be read from this PDF"+(ocr?" (scanned)":""));
+  return out;
+};
+/* OCR for a scanned page: Tesseract.js, fetched from its CDN the first time it is needed (so it
+   needs an internet connection), English + Simplified Chinese. Tick boxes do not survive OCR, so
+   the review says so and the boxes are checked by hand against the scan. */
+let TESS=null;
+async function ocrPages(doc,pages,name,status){
+  if(!window.Tesseract){
+    status("scanned PDF — loading the OCR engine (needs internet)…");
+    await new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; sc.onload=res; sc.onerror=()=>rej(new Error("this PDF is a scan and the OCR engine could not be loaded — it needs an internet connection the first time; otherwise key the form from the scan")); document.head.appendChild(sc); });
+  }
+  if(!TESS){ TESS=await Tesseract.createWorker("eng+chi_sim",1,{logger:m=>{ if(m.status&&m.progress!=null)status(`OCR ${m.status} ${Math.round(m.progress*100)}%`); }}); }
+  const items=[];
+  for(const p of pages){
+    const page=await doc.getPage(p); const scale=2; const vp=page.getViewport({scale});
+    const canvas=document.createElement("canvas"); canvas.width=vp.width; canvas.height=vp.height;
+    await page.render({canvasContext:canvas.getContext("2d"),viewport:vp}).promise;
+    status(`OCR page ${p} of ${doc.numPages}…`);
+    const res=await TESS.recognize(canvas);
+    ((res.data&&res.data.words)||[]).forEach(w=>{ if(!w.text||!w.text.trim())return; const b=w.bbox; items.push({s:w.text,x:b.x0/scale,y:(vp.height-b.y1)/scale-(p-1)*20000,w:(b.x1-b.x0)/scale,h:(b.y1-b.y0)/scale,page:p}); });
+  }
+  return items;
+}
 /* ---- what each form gives the intake ---- */
 function splitSsic(s){ s=txt(s); const m=s.match(/^\s*(\d{5})\s*[-–:.]?\s*(.*)$/s); return m?{code:m[1],desc:m[2].trim()}:{code:"",desc:s}; }
 function idTypeOf(v,fallback){ const t=(window.detectIdType?detectIdType(v):null); return t||fallback||""; }
@@ -235,6 +269,8 @@ function buildPlan(reads){
   const company=reads.filter(r=>["new_incorporation","existing_company"].includes(r.form));
   if(company.length>1)plan.notes.push("More than one company form was given — the first one is used.");
   if(company.length){ const c=fromCompanyForm(company[0]); Object.assign(plan.fields,c.fields); plan.directors=c.directors; plan.shareholders=c.shareholders; plan.extras=c.extras; plan.notes.push(...c.notes); plan.kyc.company=c.kyc; plan.md_ceo=c.md_ceo; plan.companyForm=company[0].file; }
+  reads.filter(r=>r.ocr).forEach(r=>plan.notes.push(`${r.file} was read by OCR from a scan — tick-box answers (constitution, currency, FYE, PEP and the other Yes/No questions) cannot be read that way; check every box and every value against the scan.`));
+  reads.filter(r=>r.form==="unknown").forEach(r=>plan.notes.push(`${r.file}: could not tell which form this is — nothing was taken from it.`));
   reads.filter(r=>r.form==="individual").forEach(r=>{
     const p=fromIndividualForm(r); p.file=r.file; plan.people.push(p);
     let hit=false;

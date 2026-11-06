@@ -35,6 +35,25 @@ machine is the test. Word and PDF end-to-end suites still green.
 
 ---
 
+## 6 November 2026 (evening) — Client Information Forms as PDF
+
+Joey: the generator could not read a CIF returned as a PDF. It now can. pdf.js 3.11.174 (library + worker,
+~1.5 MB) is embedded in `Incorporation Docs Generator.html`, so a PDF saved from Word or filled in Acrobat is
+read offline: the text layer's positioned items are grouped into lines, split into cells at column
+boundaries (learned from where cells start across the whole document, so justified text is not split), and
+read with the CIF label dictionary (`window.CIF_LABELS_EN`, extracted from the EN forms, plus the ZH map):
+a known label starts a row, text in the value column is the value (over line and page breaks), text in the
+label column is the label's own hint and is ignored, ☐ / ☒ survive as glyphs, and the shareholding table is
+read by header column positions (`tools/tests/cif/pdf_cif.js`, `window.CIF_PDF`). The result has the Word
+reader's shape, so the review table, the fill and the CRM record are unchanged. A scanned PDF (no text
+layer) goes through Tesseract.js (eng + chi_sim), fetched from jsDelivr the first time — internet needed —
+and the review notes that tick-box answers cannot come from a scan. Verified headless on PDFs exported
+from the six filled fixtures (EN company + two individuals + corporate; ZH company + individual): same
+intake as from the Word files. The OCR path could not be exercised in the test container (CDN blocked);
+it fails with a plain message when the engine cannot load.
+
+---
+
 ## 6 November 2026 (later) — Engagement Letter: no "Schedule A"; Register of Members and of Directors & Secretaries printed
 
 Joey: remove the Schedule A wording. Clause 3 of template A (stage-2 file, master pack section A, and the
