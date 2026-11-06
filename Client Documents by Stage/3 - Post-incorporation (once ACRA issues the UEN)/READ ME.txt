@@ -9,3 +9,10 @@ director who takes shares gives the company within 2 business days — the gener
 the resolutions, registers and certificates) and I2 - ... - change in interest (Joey's s165(1)(b) template; the
 generator writes one per affected director after a transfer, allotment or buy-back). Both use {Field} markers and
 {#holdings} / {#transactions} row loops, not the «guillemet» markers of A–H.
+
+6 November 2026: at incorporation the generator writes 05 as the First Directors' Resolution only — the subscriber
+shares are a deemed allotment under s63(3), so G and H (allotment resolutions) are for a later allotment, not for
+incorporation. E gained items for the subscriber shares and certificates, ratification of the pre-incorporation
+documents, and the s165/s164 note (same change in the master pack, section E). The set-up run also writes
+12 - Register of Directors' Shareholdings (s164), 13 - Nominee Director's Notice (s386AL) and 14 - Nominee
+Shareholder's Notice (s386ALB) where there is a nominee; stage 2 writes 00A - BizFile Keying Sheet (internal).

@@ -8,6 +8,45 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 6 November 2026 — audit fixes: no double allotment, 45B limbs struck, s171(1E) guard, s164 register, RORC columns, ROND/RONS notices, keying sheet
+
+Joey asked for an audit of the whole incorporation process against the firm's review checklist and approved the
+mechanical fixes. In `Incorporation Docs Generator.html` (and the stage-3 / master-pack template E):
+
+- **Subscriber shares are no longer allotted twice.** At incorporation 05 is the First Directors' Resolution
+  alone (`AW_RESOLUTIONS` builds `firstdir` only); G and H stay for a genuine later allotment. The FDRIW gains
+  three items — subscriber shares as a s63(3) deemed allotment with the certificates to issue within 60 days,
+  ratification of the pre-incorporation Engagement Letter / NDA / s386AG notices (dated from the pack's own
+  date, carried as `pack_date` on the sidebar record), and the s165 / s164 note — numbered after item 7 or 6
+  depending on whether the officer item is present (`«Item_Shares»` etc.). Same insertion made in
+  `AW Master Incorp Template Pack.docx` section E and the stage-3 `E - First Directors' Resolution.docx`.
+- **Form 45B item 2** (the s171(1AA) limbs, public companies / s171(1AB)) is struck through on merge
+  (`strikeSecretaryLimbs`) — the prescribed form's own "delete where inapplicable".
+- **s171(1E) guard**: the Part 1 banner warns and `generatePack()` refuses when the only director (nominee
+  included) is also the secretary.
+- **Register of Directors' Shareholdings (s164)**: new book sheet `DIRECTORS SHAREHOLDINGS` (`BOOK.rds`),
+  seeded at set-up from directors / CEO × holdings, written up by a later case alongside the s165 change
+  notice, printed as `12 - Register of Directors' Shareholdings`.
+- **RORC register** gains `Email address` and `Contact number` (appended columns 11–12, so `r[9]` stays
+  "Date ceased"), in the book, the 08 print and the controller rows a case adds.
+- **13 - Nominee Director's Notice (s386AL)** and **14 - Nominee Shareholder's Notice (s386ALB)** — built in
+  the house style (`nomineeNotices`), dated the incorporation date, in the set-up run.
+- **00A - BizFile Keying Sheet** with the Part 1 pack (`buildKeyingSheet`): every screen field as it is to be
+  keyed — issued AND paid-up, the secretary in Position Holders, controllers with email / contact and the
+  central RORC / ROND / RONS lodgement at incorporation, CSP declaration prerequisites. Internal, not signed.
+- s165 notices at incorporation also cover a non-director CEO who holds shares.
+- Process strip: "KYC evidence & screening approved" (ticked by name) before the CRM record.
+- Still for decision (not changed): Engagement Letter "Schedule A" fee schedule; Register of Members / of
+  Directors & Secretaries (ACRA's electronic registers for a private company) vs the invoice wording; the NDA
+  issuing entity vs the CSP registration (s145A); NDA cl 10.2 deposit and cl 11.3 Operating Director.
+
+Verified headless: sample pack = 7 files (00, 00A, 01–03, 06, particulars); Part 2 set-up = 05 (FDRIW with items
+8–10), 07 (8 sheets), 08 (12 columns), 11, 12, certificates; ZH nominee company adds 09 and 13; the s171(1E)
+guard blocks a Jonathan-director + Jonathan-secretary pack; transfer between two directors still produces the
+two s165 change notices and writes the s164 sheet up.
+
+---
+
 ## 5 November 2026 — Director's Shareholding Notice (section 165)
 
 Joey's `DirectorShareholdingNotice.template.docx` joins the stage-3 templates as two files:
