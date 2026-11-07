@@ -8,6 +8,28 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 7 November 2026 — fixes from Joey's end-to-end trial (JADEROCK, Downloads\TRIAL)
+
+Audit of a full Part 1 + Part 2 run. Fixed in `Incorporation Docs Generator.html`:
+- 05 item 5 printed an underline for a secondary SSIC the company does not have → "None — no secondary
+  activity registered".
+- Form 45 items (ba) nominee-by-way-of-business and (bb) EP holder / MOM consent are now struck where
+  inapplicable: (ba) stays only for the nominee director, (bb) only for a FIN holder (`strikeForm45`).
+- 15 Register of Members had an empty "Amount paid" → taken from the intake per holder and class.
+- Money formatting: 11's consideration ("SGD 1 paid up" → "SGD 1.00"), 00A's issued / paid-up and
+  per-holder amount; 00A prints "—" for a missing company email / phone instead of " / ".
+- 07 COMPANY sheet "Incorporation pack reference" was blank and HISTORY read "certificates 001–001" on a
+  one-member company: the sidebar hand-over now carries the pack reference (`__ref`) and a single
+  certificate reads "certificate 001".
+- 06 RORC notice pre-fills "Date on which you became a controller" with "On the incorporation of the
+  Company" for a subscriber-controller (was a blank line nobody filled).
+- Part 1 now notes (not blocks) a share count under 10: one share cannot be partly transferred later
+  without a s71 subdivision — raise 100 shares for the same capital with the client before lodging.
+Left as is: Form 45B residential address blank for AW's secretary (contact address given — AW's choice);
+the Engagement Letter still carries no fee figure (quote + invoice, per Joey, 6 Nov).
+
+---
+
 ## 6 November 2026 (night) — several Client Information Forms, added one after another
 
 Joey: only one CIF could be attached. The picker always allowed multi-select, but each selection replaced

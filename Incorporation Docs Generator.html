@@ -1057,6 +1057,8 @@ function allotmentCheck(){
     else if(sh.sum<sh.total)
       out.notes.push(`Shares: ${fnum(sh.sum)} of ${fnum(sh.total)} allotted — ${fnum(sh.total-sh.sum)} not yet held by anyone.`);
   }
+  if(sh.total!=null&&sh.total>0&&sh.total<10)
+    out.notes.push(`Only ${fnum(sh.total)} share${sh.total===1?"":"s"} in issue: a holding this small cannot be partly transferred later without a subdivision (s71). 100 shares for the same paid-up capital costs nothing now — worth raising with the client before lodging.`);
   const def=(el('cur').value||'SGD').trim().toUpperCase()||'SGD';
   const total=numOf(el('amt').value), sums=capitalByCurrency();
   if(total!=null&&sums[def]!=null){
@@ -1978,9 +1980,9 @@ function buildRegisterBook(d,ref){
       ns.class||"ORDINARY",ns.nominator||"—",ns.nominator_address||"—",
       ns.date_became||inc||"—",ns.date_ceased||"—"]]:[];
   const hist=[[1,inc||"","Incorporation",
-    `Company incorporated. Registers opened and certificates 001–${certNo((d.shareholders||[]).length)} issued.`,
-    (d.shareholders||[]).length?`001–${certNo((d.shareholders||[]).length)}`:"","",
-    "All","Incorporation pack "+(ref||""),inc||""]];
+    `Company incorporated. Registers opened and certificate${(d.shareholders||[]).length===1?" 001":"s 001–"+certNo((d.shareholders||[]).length)} issued.`,
+    (d.shareholders||[]).length?((d.shareholders||[]).length===1?"001":`001–${certNo((d.shareholders||[]).length)}`):"","",
+    "All",ref?"Incorporation pack "+ref:"Incorporation pack",inc||""]];
   return buildXlsx(rscSheets(d).concat([
     companySheet(d,ref),
     bookSheet(BOOK.controllers,ctrls),
@@ -2067,6 +2069,7 @@ function buildRDS(d,ref){
    particulars not lodged centrally at incorporation) spelt out beside the value. */
 function buildKeyingSheet(d,ref){
   const c=d.company||{}, s=d.secretary||{}, nd=d.nominee_director||{}, ns=d.nominee_shareholder||{};
+  const moneyK=v=>{const n=parseFloat(String(v==null?"":v).replace(/[,\s]/g,""));return isFinite(n)?n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):String(v||"");};
   const same=(a,b)=>{const n=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9\u4e00-\u9fff]/g,"");return n(a)&&n(a)===n(b);};
   const kv=rows=>table(["BizFile field","Key exactly this","Check"],rows,[2800,4800,2000]);
   const dirs=(d.directors||[]).filter(x=>x.name).slice();
@@ -2085,21 +2088,21 @@ function buildKeyingSheet(d,ref){
          ["Office hours","as per AW standard",""],
          ["Constitution",c.constitution==="custom"?"Own constitution — upload":"Model Constitution",""],
          ["Financial year end",c.fye_first||"","first FYE as confirmed on 00"],
-         ["Company email / phone",`${c.email||""} / ${c.phone||""}`,""]]);
+         ["Company email / phone",(c.email||c.phone)?`${c.email||"—"} / ${c.phone||"—"}`:"— (none given — ask the client; ACRA asks for a contact)",""]]);
   body+=para("",{after:60})+para("2. Share capital — two separate inputs",{bold:true,size:11,color:NAVY,after:60})
     +kv([["Currency",cur,""],["Number of shares",nfmt(c.total_shares||""),""],["Class",(d.shareholders[0]&&d.shareholders[0].class)||"ORDINARY",""],
-         ["ISSUED share capital",`${cur} ${c.paid_up_amount||""}`,""],
-         ["PAID-UP share capital",`${cur} ${c.paid_up_amount||""}`,"NOT 0.00 — the screen defaults to zero"],
+         ["ISSUED share capital",`${cur} ${moneyK(c.paid_up_amount)}`,""],
+         ["PAID-UP share capital",`${cur} ${moneyK(c.paid_up_amount)}`,"NOT 0.00 — the screen defaults to zero"],
          ["Shares payable","All in cash",""]]);
   body+=para("",{after:60})+para("3. Position holders — every director AND the secretary",{bold:true,size:11,color:NAVY,after:60});
   dirs.forEach((x,i)=>{ body+=kv([[`Director ${i+1}${x.nominee?" (AW nominee)":""}`,x.name||"",""],["ID type / number",`${x.id_type||""} ${x.id_no||""}`,"NRIC for a Singaporean, FIN for a pass holder — never the passport"],
-      ["Nationality",x.nationality||"","a nationality, not 'PR'"],["Date of birth",dfmt(x.dob)||"",""],["Residential address",x.address||"",""],["Email / phone",`${x.email||""} / ${x.contact||""}`,""],["Date of appointment","date of incorporation",""],["Nominee director?",x.nominee||same(x.name,nd.name)?"YES — key the nominator below":"No",""]])+para("",{after:40}); });
+      ["Nationality",x.nationality||"","a nationality, not 'PR'"],["Date of birth",dfmt(x.dob)||"",""],["Residential address",x.address||"",""],["Email / phone",`${x.email||"—"} / ${x.contact||"—"}`,""],["Date of appointment","date of incorporation",""],["Nominee director?",x.nominee||same(x.name,nd.name)?"YES — key the nominator below":"No",""]])+para("",{after:40}); });
   body+=kv([["SECRETARY",s.name||"","must appear in Position Holders — the form submits without one"],["ID",`${s.id_type||""} ${s.id_no||""}`,""],["Address",s.address||"",""],["Date of appointment","date of incorporation",""]]);
   (d.officers||[]).filter(o=>o.name).forEach(o=>{ body+=para("",{after:40})+kv([[o.position||"Officer",o.name||"",""],["ID",`${o.id_type||""} ${o.id_no||""}`,""]]); });
   body+=para("",{after:60})+para("4. Shareholders / subscriber share allotment block",{bold:true,size:11,color:NAVY,after:60});
   (d.shareholders||[]).forEach((x,i)=>{ const corp=String(x.holder_type||"").toLowerCase().startsWith("corp");
     body+=kv([[`Shareholder ${i+1} (${corp?"corporate":"individual"})`,x.name||"",""],["ID / UEN",`${x.id_type||""} ${x.id_no||""}`,""],["Nationality / place of incorporation",x.nationality||"",""],["Address",x.address||"",""],
-      ["Shares / class",`${nfmt(x.shares)} ${x.class||"ORDINARY"}`,""],["Amount paid",`${(x.currency||cur).toUpperCase()} ${x.amount||""}`,"issued = paid-up for this holding"],["Email / phone",`${x.email||""} / ${x.contact||""}`,""]])+para("",{after:40}); });
+      ["Shares / class",`${nfmt(x.shares)} ${x.class||"ORDINARY"}`,""],["Amount paid",`${(x.currency||cur).toUpperCase()} ${moneyK(x.amount)}`,"issued = paid-up for this holding"],["Email / phone",`${x.email||"—"} / ${x.contact||"—"}`,""]])+para("",{after:40}); });
   body+=para("",{after:60})+para("5. Registrable controllers — lodged to ACRA's central register AT incorporation",{bold:true,size:11,color:NAVY,after:60})
     +para("Companies incorporated on or after 16 June 2025 lodge the RORC, ROND and RONS particulars at the time of incorporation, not afterwards. Email address and contact number are prescribed particulars.",{italic:true,size:9,color:GREY,after:80});
   const ctrls=(d.controllers||[]).filter(x=>x.name);
@@ -2685,6 +2688,28 @@ async function generatePack(toFolder){
       zip.file("word/document.xml",new XMLSerializer().serializeToString(doc));
       return zip.generateAsync({type:"uint8array"});
     };
+    /* Form 45 items (ba) (nominee by way of business) and (bb) (EP holder with MOM consent)
+       are starred "delete where inapplicable": (ba) stays only for the nominee director,
+       (bb) only for a FIN holder (the pass type is confirmed on the CIF). */
+    const strikeForm45=async(bytes,o)=>{
+      const zip=await JSZip.loadAsync(bytes);
+      const xml=await zip.file("word/document.xml").async("string");
+      const doc=new DOMParser().parseFromString(xml,"application/xml");
+      const txt=p=>Array.from(p.getElementsByTagNameNS(WNS,"t")).map(t=>t.textContent).join("").trim();
+      for(const p of Array.from(doc.getElementsByTagNameNS(WNS,"p"))){
+        const t=txt(p); let strike=false;
+        if(/^\*\(ba\)/.test(t))strike=!o.nominee;
+        else if(/^\*\(bb\)/.test(t))strike=!o.fin;
+        if(!strike)continue;
+        for(const r of Array.from(p.getElementsByTagNameNS(WNS,"r"))){
+          let rpr=r.getElementsByTagNameNS(WNS,"rPr")[0];
+          if(!rpr){ rpr=doc.createElementNS(WNS,"w:rPr"); r.insertBefore(rpr,r.firstChild); }
+          if(!rpr.getElementsByTagNameNS(WNS,"strike").length)rpr.appendChild(doc.createElementNS(WNS,"w:strike"));
+        }
+      }
+      zip.file("word/document.xml",new XMLSerializer().serializeToString(doc));
+      return zip.generateAsync({type:"uint8array"});
+    };
     for(const spec of PACK){
       if(spec.nomineeOnly&&!nomineeReq)continue;
       /* The three resolutions are passed by the company, so they are produced on
@@ -2723,7 +2748,8 @@ async function generatePack(toFolder){
             Director_Address:dd.address||"",
             Director_Nationality:(dd.nationality||"").toUpperCase(),
             Director_Appointment_Date:dd.appointment_date||""};
-          parts.form45.push(await mergeSection(b64,vals));
+          const f45=await mergeSection(b64,vals);
+          parts.form45.push(await strikeForm45(f45,{nominee:!!dd.nominee,fin:/^[FGM]\d{7}[A-Z]$/i.test(String(dd.id_no||"").trim())}));
           if(dd.name)who.push(dd.name+(dd.nominee?" (nominee)":""));
         }
         notes.form45=who.join(", ");
@@ -2750,7 +2776,7 @@ async function generatePack(toFolder){
            filled and 1(b) left as blank lines; a corporate controller the
            reverse. The house blank-line rule does the leaving-blank. */
         let indN=0,corpN=0;
-        const became=d.company.reg_date_fmt||"";
+        const became=d.company.reg_date_fmt||"On the incorporation of the Company";
         for(const c of targets){
           const corp=String(c.type||"").toLowerCase().startsWith("corp");
           corp?corpN++:indN++;
@@ -2979,6 +3005,7 @@ window.AW_RESOLUTIONS=async function(data){
     .concat(nomineeReq?[`the Nominee Director Agreement dated ${d.pack_date||"____________"}`]:[])
     .concat((d.controllers||[]).some(c=>c.name)?[`the notice(s) under section 386AG(2) of the Companies Act 1967 issued to the registrable controller(s) of the Company dated ${d.pack_date||"____________"}`]:[]);
   const money=v=>{const n=parseFloat(String(v==null?"":v).replace(/[,\s]/g,""));return isFinite(n)?n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):String(v||"");};
+  if(!d.company.ssic_secondary){ base.SSIC_Secondary="None"; base.SSIC_Secondary_Desc="no secondary activity registered"; }
   Object.assign(base,{Item_Shares:String(n0+1),Item_PreInc:String(n0+2),Item_S165:String(n0+3),
     Shares_Allotted:nfmt(totalShares),Paid_Up_Capital_Amount:money(base.Paid_Up_Capital_Amount),
     Certificate_Numbers:certs,Pre_Incorporation_Documents:join(preDocs)});
@@ -3540,7 +3567,7 @@ window.AW_REGISTER={
             uen:r.uen,incorp_date:r.incorp_date,updated:r.updated,hasData:!!r.data};
   });},
   get:function(id){ return byId(id); },
-  data:function(id){ const r=byId(id); if(!r||!r.data)return null; return Object.assign({},r.data,{pack_date:r.data.pack_date||r.pack_date||""}); },
+  data:function(id){ const r=byId(id); if(!r||!r.data)return null; return Object.assign({},r.data,{pack_date:r.data.pack_date||r.pack_date||"",__ref:r.data.__ref||r.ref||""}); },
   currentId:function(){ return currentId; },
   current:function(){ return currentId?byId(currentId):null; },
   /* the CIF import and the CRM record hang extra keys on the open company */
@@ -6066,6 +6093,7 @@ async function mergeCurly(b64,vals,loops){
   }
   return zip.generateAsync({type:"uint8array"});
 }
+const money2=v=>{const n=parseFloat(String(v==null?"":v).replace(/[,\s]/g,""));return isFinite(n)?n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):String(v||"");};
 const sameHolder=(a,b)=>{ const n=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9一-鿿]/g,""); return n(a)&&n(a)===n(b); };
 function holdingsOf(rows,name){ const h={}; rows.forEach(r=>{ if(!ACTIVE(r.vals.status)||!sameHolder(r.vals.holder,name))return; const c=String(r.vals.class||"ORDINARY").toUpperCase(); h[c]=(h[c]||0)+(Number(r.vals.shares)||0); }); return h; }
 function natureOf(name,nss){ const n=(nss||[]).find(x=>sameHolder(x.name,name)&&!x.date_ceased); return n?`Registered holder, as nominee for ${n.nominator||"the nominator"}`:"Registered holder and beneficial owner"; }
@@ -6082,7 +6110,7 @@ async function directorNoticesAtIncorporation(d){
     const mine=(d.shareholders||[]).filter(s=>!String(s.holder_type||"").toLowerCase().startsWith("corp")&&(sameHolder(s.name,dir.name)||(dir.id_no&&s.id_no&&sameHolder(s.id_no,dir.id_no))));
     if(!mine.length)continue;
     const holdings=mine.map(s=>({class_of_shares:String(s.class||"ORDINARY").toUpperCase(),Nature_of_Interest:natureOf(s.name,nss),shares_before:"Nil",movement_label:"Acquired",shares_moved:nfmt(s.shares),shares_after:nfmt(s.shares)}));
-    const transactions=mine.map((s,i)=>({no:i+1,class_of_shares:String(s.class||"ORDINARY").toUpperCase(),how:"Subscriber shares taken on the incorporation of the Company",shares:nfmt(s.shares),consideration:(s.amount?`${(s.currency||d.company.paid_up_currency||"SGD").toUpperCase()} ${nfmt(s.amount)} paid up`:"As stated in the constitution / application for shares")}));
+    const transactions=mine.map((s,i)=>({no:i+1,class_of_shares:String(s.class||"ORDINARY").toUpperCase(),how:"Subscriber shares taken on the incorporation of the Company",shares:nfmt(s.shares),consideration:(s.amount?`${(s.currency||d.company.paid_up_currency||"SGD").toUpperCase()} ${money2(s.amount)} paid up`:"As stated in the constitution / application for shares")}));
     const vals={Notice_Date:inc,Company_Name:d.company.name||"",Company_UEN:d.company.uen||"",Registered_Office_Address:d.company.registered_office||"",Director_Name:dir.name,Change_Date:inc};
     parts.push(await mergeCurly(T.initial,vals,{holdings,transactions})); who.push(dir.name);
   }
@@ -6126,12 +6154,13 @@ async function nomineeNotices(d){
 }
 const NAVY_="1F3355";
 /* the register of members as the live certificate rows show it: one line per holder per class */
-function membersFromRows(){
+function membersFromRows(intake){
+  const paidOf=(name,cls)=>{ const sh=((intake&&intake.shareholders)||[]).find(x=>sameHolder(x.name,name)&&String(x.class||"ORDINARY").toUpperCase()===cls); return sh&&sh.amount?`${(sh.currency||(intake.company&&intake.company.paid_up_currency)||"SGD").toUpperCase()} ${money2(sh.amount)}`:""; };
   const by={};
   (S.rows||[]).forEach(r=>{ if(!ACTIVE(r.vals.status))return; const k=String(r.vals.holder||"").toUpperCase()+"|"+String(r.vals.class||"ORDINARY").toUpperCase();
     if(!by[k])by[k]={name:r.vals.holder||"",id_no:r.vals.idno||"",address:r.vals.address||"",cls:String(r.vals.class||"ORDINARY").toUpperCase(),shares:0,certs:[],entered:fmtIso(r.vals.issued)||""};
     by[k].shares+=Number(r.vals.shares)||0; by[k].certs.push(String(r.vals.cert)); if(r.vals.issued&&(!by[k].entered||fmtIso(r.vals.issued)<by[k].entered))by[k].entered=fmtIso(r.vals.issued); });
-  return Object.values(by).map(m=>({name:m.name,id_no:m.id_no,address:m.address,cls:m.cls,shares:nfmt(m.shares),paid:"",cert:m.certs.join(", "),entered:m.entered}));
+  return Object.values(by).map(m=>({name:m.name,id_no:m.id_no,address:m.address,cls:m.cls,shares:nfmt(m.shares),paid:paidOf(m.name,m.cls),cert:m.certs.join(", "),entered:m.entered}));
 }
 /* after a case — one s165(1)(b) notice per director whose holding the session's cases changed */
 async function directorNoticesAfterCases(){
@@ -6210,7 +6239,7 @@ async function generate(){
       for(const n of await nomineeNotices(S.incData))
         files.push({name:`${n.name} (${safe}).docx`,blob:new Blob([n.bytes],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})});
       const dd=S.incData, incF=dd.company.reg_date_fmt||"";
-      const members=membersFromRows();
+      const members=membersFromRows(dd);
       const officers=(dd.directors||[]).filter(x=>x.name).map(x=>({name:x.name,position:"Director",id_no:x.id_no,nationality:x.nationality,address:x.address,appointed:incF}));
       const nd0=dd.nominee_director||{}; if(nd0.required&&nd0.name&&!officers.some(o=>sameHolder(o.name,nd0.name)))officers.push({name:nd0.name,position:"Director (nominee)",id_no:nd0.id_no,nationality:nd0.nationality,address:nd0.address,appointed:incF});
       (dd.officers||[]).filter(o=>o.name&&/chief executive/i.test(o.position||"")).forEach(o=>officers.push({name:o.name,position:"Chief Executive Officer",id_no:o.id_no,nationality:o.nationality,address:o.address,appointed:incF}));
