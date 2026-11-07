@@ -8,6 +8,34 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 8 November 2026 — audit of the whole pack after the register changes
+
+Joey: "audit again the amended docs and all the docs". Both a plain and a nominee pack (Part 1 + Part 2)
+were generated headless and every document read against the corpsec-review incorporation checklist.
+Fixed in `Incorporation Docs Generator.html` (embedded templates A, D, E re-patched together with the
+stage-folder files and the master pack by `tools/tests/audit/patch_wording_2026_11_08.py`):
+
+- **05 item 8 misstated the classes** — "10,000 ORDINARY share(s)" on a 7,000 ORDINARY + 3,000 PREFERENCE
+  company. New `«Subscriber_Shares»` marker: one class → "10,000 ORDINARY shares"; several → "10,000 shares
+  (7,000 ORDINARY and 3,000 PREFERENCE)".
+- 05 item 4 grammar ("be situated at …, be confirmed") → "THAT the registered office of the Company at …,
+  with effect from the date of incorporation, be and is hereby confirmed."
+- 01 Engagement Letter and 04 NDA now describe the Company as "to be incorporated" — they are signed before
+  incorporation and ratified by 05 item 9.
+- 07A COMPANY sheet: Constitution printed its raw key ("model") → the label; the Directors line now includes
+  AW's nominee director (`allDirectors(d)`), matching 05 item 2.
+- Nominee shareholder share counts formatted like every other count (00, 07A, 14).
+- Part 1 banner: a nominee shareholder who is not one of the section-4 shareholders, or shown with more
+  shares than that holder has, is flagged (not blocking) — the 14 notice says "a member of the Company".
+
+Still open by decision (unchanged): NDA issuing entity vs CSP registration (s145A); NDA cl 10.2 / 11.3;
+Form 45 / 45B residential address for AW's nominee and secretary = AW office; secretary email/contact "—"
+in 00 section C; ROND/RONS nominator particulars (reg 10 wants ID, DOB, email, contact — the sheets and
+13/14 carry name, address, nationality) and the firm's 19-column register template shape; a nominee-only
+board cannot be generated ("Add at least one director") — consistent with NDA cl 11.3.
+
+---
+
 ## 7 November 2026 (latest) — company registers in Excel only; notices still printed
 
 Joey: the RORC / ROND / RONS / directors' shareholdings notices are still needed, but the registers
