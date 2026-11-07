@@ -8,6 +8,29 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 7 November 2026 (later) — two register workbooks; no ROM / RODS prints; 00A folded into 00
+
+Joey: the Register of Members and the Register of Directors / Secretaries are ACRA's and downloaded from
+BizFile, so 15 / 16 are gone. The company registers (RORC, ROND, RONS, directors' shareholdings) go into
+one Excel; the share register stays separate. 00 and 00A were doubling up, so 00A is withdrawn.
+
+- Part 2 now writes **`07 - Register of Share Certificates (COMPANY).xlsx`** (REGISTER + STATUS) and
+  **`07A - Company Registers (COMPANY).xlsx`** (COMPANY, CONTROLLERS, NOMINEE DIRECTORS, NOMINEE
+  SHAREHOLDERS, DIRECTORS SHAREHOLDINGS, HISTORY). `freshBook("share"|"company")`; aux sheets carry their
+  own `zip` so `writeSheetRows` edits the right workbook (`S.zip2`, `S.bookName`). Loading takes one or
+  both files in any order (`onFiles`, `attachCompanyBook`, `PENDING_AUX`; the file input is `multiple`);
+  a case run with only the share register says the company registers were not rewritten. An older
+  combined book (`S.legacyCombined`) is split into the two files the first time it is generated — its
+  REGISTER sheet is rebuilt that once (team formatting on that sheet is not preserved on the migration).
+- 15 / 16 no longer produced (`buildROM` / `buildRODS` stay defined, unused).
+- 00A withdrawn; 00 now shows issued AND paid-up capital and each controller's email / contact number;
+  the Part 1 status line after generation carries the three BizFile reminders (paid-up input, secretary in
+  Position Holders, central RORC / ROND at incorporation). `buildKeyingSheet` stays defined, unused.
+- Verified headless: set-up run → 07 (2 sheets) + 07A (6 sheets); reload company file then share file →
+  transfer → both written back, 07A gains the s164 rows; legacy combined book → split on generate.
+
+---
+
 ## 7 November 2026 — fixes from Joey's end-to-end trial (JADEROCK, Downloads\TRIAL)
 
 Audit of a full Part 1 + Part 2 run. Fixed in `Incorporation Docs Generator.html`:

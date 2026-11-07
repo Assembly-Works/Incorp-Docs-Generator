@@ -16,3 +16,9 @@ incorporation. E gained items for the subscriber shares and certificates, ratifi
 documents, and the s165/s164 note (same change in the master pack, section E). The set-up run also writes
 12 - Register of Directors' Shareholdings (s164), 13 - Nominee Director's Notice (s386AL) and 14 - Nominee
 Shareholder's Notice (s386ALB) where there is a nominee; stage 2 writes 00A - BizFile Keying Sheet (internal).
+
+7 November 2026: the registers come out as two workbooks — 07 Register of Share Certificates (on its own) and
+07A Company Registers (RORC, ROND, RONS, directors' shareholdings, company sheet, history). Keep both in the client
+folder and drop both into Part 2 for a later transfer, allotment or buy-back. No Register of Members or of
+Directors/Secretaries is printed: for a Pte Ltd those are ACRA's electronic registers, downloaded from BizFile.
+The BizFile keying sheet (00A) is withdrawn; 00 carries issued and paid-up capital and the controllers' email/phone.
