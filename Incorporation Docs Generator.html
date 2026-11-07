@@ -559,9 +559,10 @@ table.kv td{padding:3px 0;vertical-align:top;word-break:break-word}
   </div>
 
   <div class="card" id="regsCard">
-    <h2>Statutory registers</h2>
-    <p class="sub">Printed from the register book, so they always say what the book says.
-       Reprint one whenever it changes.</p>
+    <h2>Company registers</h2>
+    <p class="sub">RORC, ROND, RONS and the directors' shareholdings are kept in the
+       <span class="mono">07A - Company Registers</span> workbook only — no printed copies.
+       The registers of members, directors and secretaries are ACRA's electronic registers.</p>
     <div class="picks" id="regPicks"></div>
   </div>
 
@@ -4606,7 +4607,7 @@ const STEPS=[
   {k:"signed",t:"Particulars confirmed (signed)", d:r=>!!(r.confirmed),                  hint:"Document 00 and the consents signed back — lodge with ACRA only after this", manual:true, after:"pack"},
   {k:"crmin", t:"Loaded into AW CRM",  d:r=>!!(r.crm&&r.crm.loaded),                  hint:"The approved record loaded into the AW CRM (ticked in section 10)"},
   {k:"inc",   t:"Incorporated",        d:r=>r.status==="incorporated",                hint:"UEN and date keyed in Part 2"},
-  {k:"regs",  t:"Resolutions, registers & certificates issued", d:r=>r.status==="incorporated", hint:"05 Resolutions, register book 07, registers 08–10 and the share certificates — one Part 2 run"},
+  {k:"regs",  t:"Resolutions, registers & certificates issued", d:r=>r.status==="incorporated", hint:"05 Resolutions, registers 07 and 07A, the share certificates and the notices — one Part 2 run"},
   {k:"crmuen",t:"CRM updated with UEN",d:r=>!!(r.crm&&r.crm.uenUpdated),             hint:"UEN and incorporation date written back to the AW CRM", manual:true, after:"inc"},
 ];
 window.renderProgress=function(){
@@ -6288,16 +6289,9 @@ async function generate(){
       dn.files.forEach(f=>files.push(f));
       if(dn.skipped)window.__dsnNote=dn.skipped;
     }
-    /* the statutory registers, printed from the book's own sheets */
-    if(S.regs&&S.regs.size){
-      const d=dataFromBook();
-      for(const r of REGISTERS){
-        if(!S.regs.has(r.key))continue;
-        files.push({name:`${r.file} (${safe}).docx`,
-          blob:new Blob([await r.build(d)],
-            {type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})});
-      }
-    }
+    /* The company registers (RORC, ROND, RONS, directors' shareholdings) live in the
+       07A workbook only — Joey, 7 Nov 2026: no printed register copies. The notices
+       (06, 11, 13, 14) are still written. REGISTERS/build* stay for the sheet layout. */
 
     if(S.dirty||S.moves.length){
       /* Two workbooks (Joey, 7 Nov 2026): the Register of Share Certificates on its own,
@@ -6501,7 +6495,7 @@ async function setUpCompany(){
     $("srcFile").textContent="the intake on the other tab — this book does not exist yet";
     todayDefaults();
     say(`<b>${esc2(name)} — UEN ${esc2(uen)}.</b> The First Directors' Resolution (05), the Register of Share Certificates, the Company Registers workbook `+
-        `(RORC, ROND, RONS, directors' shareholdings) with their printed registers, all ${S.rows.length} first certificates, the section 165 notice for each `+
+        `(RORC, ROND, RONS, directors' shareholdings — no printed copies), all ${S.rows.length} first certificates, the section 165 notice for each `+
         `director who takes shares (11) and any nominee's own notice (13 / 14) are ready — one run writes them together. `+
         `The subscriber shares are a deemed allotment under s63(3), so no allotment resolution is produced for them. `+
         `Nothing is written until you generate.`,"ok");
@@ -6624,7 +6618,7 @@ function controllerDrift(){
   return `<p class="hint" style="margin:12px 0 0;grid-column:1/-1">The controllers no longer match the shareholding — `+
     bits.join("; ")+`. A corporate holder or one controlling by other means can be a controller `+
     `regardless, so this is a prompt, not a verdict. Edit the <span class="mono">CONTROLLERS</span> `+
-    `sheet of the register book, then reprint the register from it.</p>`;
+    `sheet of the <span class="mono">07A - Company Registers</span> workbook.</p>`;
 }
 function renderRegisters(){
   const wrap=$("regPicks"); if(!wrap)return;
@@ -6632,7 +6626,7 @@ function renderRegisters(){
   if(!have.length){
     $("regsCard").style.display=(S&&S.book&&S.book.company)?"none":"block";
     wrap.innerHTML=`<p class="muted small" style="margin:0">This workbook carries the certificate
-      register only, so the other registers cannot be printed from it.
+      register only, so the company registers are not in it.
       <a href="#" id="attachP">Bring the intake across</a> and this tool will rebuild the book with
       all of them in it.</p>`;
     const a=$("attachP");
@@ -6641,12 +6635,10 @@ function renderRegisters(){
   }
   $("regsCard").style.display="block";
   if(!S.regs)S.regs=new Set();
-  wrap.innerHTML=REGISTERS.filter(r=>have.indexOf(r.key)>=0).map(r=>{
+  wrap.innerHTML=`<p class="muted small" style="margin:0">`+REGISTERS.filter(r=>have.indexOf(r.key)>=0).map(r=>{
     const rows=bookRows(r.sheet)||[];
-    return `<label class="pick"><input type="checkbox" data-reg="${r.key}"`+
-      `${S.regs.has(r.key)?" checked":""}><span class="who">${esc2(r.label)}`+
-      `<span class="muted small"> — ${rows.length} entr${rows.length===1?"y":"ies"}</span></span></label>`;
-  }).join("")+controllerDrift();
+    return `${esc2(r.label)} — ${rows.length} entr${rows.length===1?"y":"ies"}`;
+  }).join("; ")+`.</p>`+controllerDrift();
 }
 
 /* Write the whole book from what is loaded: the certificate rows as they now

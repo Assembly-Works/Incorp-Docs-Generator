@@ -8,6 +8,22 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 7 November 2026 (latest) — company registers in Excel only; notices still printed
+
+Joey: the RORC / ROND / RONS / directors' shareholdings notices are still needed, but the registers
+themselves live only in Excel.
+
+- Part 2 no longer prints `08 - Register of Registrable Controllers`, `09 - Register of Nominee
+  Directors`, `10 - Register of Nominee Shareholders` or `12 - Register of Directors' Shareholdings` as
+  Word documents. The registers are the sheets of `07A - Company Registers (COMPANY).xlsx`.
+- The "Statutory registers" tick-list on the Part 2 work tab is now a one-line count per register
+  (plus the controller-drift prompt); `REGISTERS` and the `build*` printers stay defined for the sheet
+  layout. Notices 06, 11, 13 and 14 are unchanged.
+- Verified headless: set-up run → 07, 07A, 05, 11, certificates; transfer → 07, 07A, s165 notices,
+  new certificates.
+
+---
+
 ## 7 November 2026 (later) — two register workbooks; no ROM / RODS prints; 00A folded into 00
 
 Joey: the Register of Members and the Register of Directors / Secretaries are ACRA's and downloaded from
