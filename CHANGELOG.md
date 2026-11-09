@@ -8,6 +8,34 @@ labelled with one date but was written on another, the date the work actually ha
 
 ---
 
+## 9 November 2026 — RORC / ROND / RONS in the firm's Register Template shape
+
+Joey: "help me to update the generator" (after the 8 Nov audit flagged the nominator particulars and the
+19-column template). `tools/tests/audit/patch_registers_2026_11_09.py`.
+
+- The three sheets of `07A - Company Registers` are now **RORC / ROND / RONS**, laid out exactly as
+  `Register Template.xlsx` (the 19 columns AW keys and files, same wording and order, header in row 1), plus
+  `Email Address` and `Contact Number` (prescribed since 16 Jun 2025). ROND and RONS then carry the
+  **nominator's** particulars (reg 10: I/C, name, address, ID, nationality, DOB, aliases, UEN, legal form,
+  jurisdiction, statute, register, email, contact); RONS ends with the shares held as nominee and the class.
+  Dates in these sheets are DD/MM/YYYY as the template's headers ask. `Notice Sent` = the s386AG notice
+  date (RORC) or the 13 / 14 notice date (ROND / RONS); `Confirmation Received`, `Changes` are for keying.
+- One column map (`RC`, `NB`/`NC`, `NS_SHARES`/`NS_CLASS`) and row builders (`personCells`, `nominatorCells`,
+  `personOf`, `nominatorOf`, `regRowsOf`) serve Part 1's book, the Part 2 attach path, the RORC/ROND/RONS
+  proposals after a case, `dataFromBook` and the 13 / 14 notices.
+- **Older company workbooks migrate on load** (`migrateRegisterSheets`): CONTROLLERS / NOMINEE DIRECTORS /
+  NOMINEE SHAREHOLDERS rows are read into the new shape, the header row is rewritten on the next generate,
+  the tab names are kept (the loader accepts either). `tools/rom_to_book.py` still writes the old shape —
+  it is migrated the same way.
+- Intake: nominee director's DOB / email / contact; authorised person (= ROND nominator) individual/corporate,
+  DOB, email, contact (filled from the director pick); nominee shareholder's nominator individual/corporate,
+  ID, nationality, DOB, email, contact — the holder's own particulars come from the matching section-4 row.
+  Part 2 case forms ask the same of a nominator. 00 and notices 13 / 14 print them.
+- Verified headless: plain + nominee packs; set-up → transfer (two-workbook flow); an old-shape company
+  workbook + transfer to a nominee holder with a corporate nominator → migrated sheets with the new rows.
+
+---
+
 ## 8 November 2026 — audit of the whole pack after the register changes
 
 Joey: "audit again the amended docs and all the docs". Both a plain and a nominee pack (Part 1 + Part 2)
