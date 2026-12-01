@@ -256,7 +256,7 @@ def individual(rows):
         "addresses": [dict(kind="residential", **split_address(get(rows, "Residential Address")))] if get(rows, "Residential Address") else [],
         "contacts": [c for c in [
             {"kind": "email", "value": get(rows, "Email Address"), "label": "personal", "isPrimary": True} if get(rows, "Email Address") else None,
-            {"kind": "phone", "value": get(rows, "Phone Number"), "label": "personal"} if get(rows, "Phone Number") else None] if c],
+            {"kind": "phone", "value": get(rows, "Mobile Number") or get(rows, "Phone Number"), "label": "personal"} if (get(rows, "Mobile Number") or get(rows, "Phone Number")) else None] if c],
         "roles": get(rows, "This person is", []), "related_company": get(rows, "Related Company"),
     }, kyc
 

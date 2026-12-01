@@ -299,7 +299,7 @@ table.kv td{padding:3px 0;vertical-align:top;word-break:break-word}
       <div class="full sub">Each shareholder carries their own paid-up amount and currency in section 5. This box is the total; it fills itself from those rows until you type into it. <a href="#" onclick="resetCapital();return false;">Reset to sum</a></div>
       <div class="full"><label>Constitution *</label>
         <select id="constitution" onchange="up()">
-          <option value="model">Model Constitution — Twentieth Schedule, Companies (Model Constitutions) Regulations 2015</option>
+          <option value="model">Model Constitution — First Schedule, Companies (Model Constitutions) Regulations 2015</option>
           <option value="custom">Own customised constitution</option>
         </select>
         <div class="sub">Printed in item 1 of the First Directors' Resolution, and on the confirmation form for the client to check.</div></div>
@@ -2282,7 +2282,7 @@ function buildRONS(d,ref){
    master pack: it is a working form, not part of the signing pack, and its
    content is entirely driven by what is in the intake. */
 const CONSTITUTION_LABEL={
-  model:"Model Constitution — Twentieth Schedule, Companies (Model Constitutions) Regulations 2015",
+  model:"Model Constitution — First Schedule, Companies (Model Constitutions) Regulations 2015",
   custom:"Own customised constitution (registered with ACRA)"
 };
 function kvTable(pairs,widths){
@@ -4353,7 +4353,7 @@ function fromCompanyForm(r){
   const regOpts=Array.isArray(reg)?reg:[reg];
   const regTxt=regOpts.map(o=>String(o).replace(/^Address\s*\(state below\)\s*/i,"")).join(" ").trim();
   if(regOpts.some(o=>/we do not/i.test(o)))out.notes.push("Registered office: the client has no address of their own — AW's registered office (default) stays.");
-  else if(regTxt&&!/^address$/i.test(regTxt))out.fields.reg_office=regTxt.toUpperCase();
+  else if(regTxt&&!/^address$/i.test(regTxt))out.fields.reg_office=(addrParts(regTxt).addr||regTxt).toUpperCase();
   const em=txt(getAny(rows,["Company Contact Email","Email Address"])); if(em)out.fields.co_email=em;
   const ph=txt(getAny(rows,["Company Contact Phone","Mobile Number","Phone Number"])); if(ph)out.fields.co_phone=ph;
   const con=get(rows,"Constitution",[]); if(Array.isArray(con)&&con.length)out.fields.constitution=/own|自备/i.test(con[0])?"custom":"model";
@@ -4394,6 +4394,23 @@ function fromCompanyForm(r){
     tax_residency:txt(get(rows,"Tax Residency")),fatca:get(rows,"FATCA Classification",[]),crs:get(rows,"CRS Classification",[])};
   return out;
 }
+/* An address cell must hold the address only. Lines that are an email or a phone/mobile number
+   (typed under the address, or run into it when a PDF is read) are lifted out into their own fields,
+   and the address lines are joined with ", " — a line break used to vanish and glue the lines together. */
+function addrParts(v){
+  const EM=/[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}/;
+  const LBL=/^\s*(?:e-?mail(?:\s*address)?|tel(?:ephone)?|phone(?:\s*number)?|mobile(?:\s*number)?|contact(?:\s*(?:no\.?|number))?|hp|handphone|电邮|电子邮件|电话|手机)\s*[:：\-–]?\s*/i;
+  let email="",phone="",keep=[];
+  String(v==null?"":v).split(/\n+/).forEach(line=>{
+    let l=line.trim(); if(!l)return;
+    const m=l.match(EM); if(m){ if(!email)email=m[0]; l=l.replace(m[0],"").replace(LBL,"").trim(); if(!l||/^[\s,;|\/\-–]*$/.test(l))return; }
+    const lab=LBL.test(l), digits=(l.match(/\d/g)||[]).length;
+    if((lab&&digits>=6)||(/^[+()\d][\d\s\-()+.]{6,}$/.test(l)&&digits>=8)){ if(!phone)phone=l.replace(LBL,"").trim(); return; }
+    if(lab&&!digits)return;
+    keep.push(l.replace(/[,;\s]+$/,""));
+  });
+  return {addr:keep.join(", "),email,phone};
+}
 function fromIndividualForm(r){
   const rows=r.rows;
   const full=txt(get(rows,"Full Legal Name"))||txt(get(rows,"Full Name"));
@@ -4402,11 +4419,12 @@ function fromIndividualForm(r){
   let id_type=idTypeOf(idno,"");
   if(!id_type){ const t=idtypeTxt.toUpperCase(); id_type=/NRIC|身份证/.test(t)?"NRIC":/FIN/.test(t)?"FIN":/PASS|护照/.test(t)?"PASSPORT":"PASSPORT"; }
   const resTxt=txt(get(rows,"Singapore Residency Status"));
+  const ap=addrParts(get(rows,"Residential Address"));
   const p={name:(full||`${given} ${family}`.trim()).toUpperCase(),given,family,id_type,id_no:idno,
     nationality:txt(getAny(rows,["Nationality (primary)","Nationality"])).toUpperCase(),
     dob:isoDate(get(rows,"Date of Birth"))||txt(get(rows,"Date of Birth")),
-    address:txt(get(rows,"Residential Address")).toUpperCase(),
-    email:txt(get(rows,"Email Address")),contact:txt(getAny(rows,["Mobile Number","Phone Number","Contact Number"])),
+    address:ap.addr.toUpperCase(),
+    email:txt(get(rows,"Email Address"))||ap.email,contact:txt(getAny(rows,["Mobile Number","Phone Number","Contact Number"]))||ap.phone,
     country_of_residence:txt(get(rows,"Country of Residence")),id_expiry:isoDate(get(rows,"Identity Expiry Date")),id_country:txt(get(rows,"Country of Issue")),
     residency:resTxt, gender:txt(get(rows,"Gender")),
     roles:get(rows,"This person is",[]),
@@ -4419,9 +4437,10 @@ function fromIndividualForm(r){
 function fromCorporateForm(r){
   const rows=r.rows;
   const name=txt(getAny(rows,["Company Name","Company / Entity Name","Entity Name"]));
+  const rp=addrParts(get(rows,"Registered Office Address"));
   const c={name:name.toUpperCase(),id_no:txt(getAny(rows,["Incorporation / UEN","Registration Number","Company Registration"])),
     nationality:txt(getAny(rows,["Country of Incorporation","Jurisdiction"])).toUpperCase(),
-    address:txt(get(rows,"Registered Office Address")).toUpperCase(),email:txt(getAny(rows,["Email Address","Contact Email"])),contact:txt(getAny(rows,["Mobile Number","Contact Phone","Phone Number"])),
+    address:rp.addr.toUpperCase(),email:txt(getAny(rows,["Email Address","Contact Email"]))||rp.email,contact:txt(getAny(rows,["Mobile Number","Contact Phone","Phone Number"]))||rp.phone,
     legal_form:txt(getAny(rows,["Legal Form","Entity Type"])),officers:[],ubos:[],
     kyc:{activity:txt(get(rows,"Principal business activity")),countries:txt(get(rows,"Primary countries")),source_of_wealth:txt(get(rows,"Source of Wealth")),source_of_funds:txt(get(rows,"Source of Funds")),tax_residency:txt(get(rows,"Tax Residency")),fatca:get(rows,"FATCA Classification",[])}};
   c.id_type=idTypeOf(c.id_no,"UEN"); if(c.id_type!=="UEN")c.id_type="COMPANY";
@@ -4440,12 +4459,12 @@ function fromCorporateForm(r){
       else if(/^identification number/.test(lab))cur.id=v;
       else if(/^identification type/.test(lab))cur.id_type_txt=v;
       else if(/^country of residence/.test(lab))cur.residence=v;
-      else if(/^residential address/.test(lab))cur.address=v.toUpperCase();
+      else if(/^residential address/.test(lab)){ const q=addrParts(v); cur.address=q.addr.toUpperCase(); if(q.email&&!cur.email)cur.email=q.email; if(q.phone&&!cur.contact)cur.contact=q.phone; }
       else if(/^how this person is a ubo/.test(lab))cur.basis=parseChecks(v).join("; ");
       else if(/^direct ownership/.test(lab))cur.direct_pct=v;
       if(row.length===4){ const lab2=englishLabel(row[2]).toLowerCase(), v2=(row[3]||"").trim();
-        if(/^identification number/.test(lab2))cur.id=v2; else if(/^beneficial ownership/.test(lab2))cur.beneficial_pct=v2; else if(/^phone/.test(lab2))cur.contact=v2; }
-      if(row.length===4&&/^email/.test(lab))cur.email=v;
+        if(/^identification number/.test(lab2))cur.id=v2; else if(/^beneficial ownership/.test(lab2))cur.beneficial_pct=v2; else if(/^phone/.test(lab2))cur.contact=v2||cur.contact; }
+      if(row.length===4&&/^email/.test(lab))cur.email=v||cur.email;
     });
   }
   c.officers=c.officers.filter(o=>o.name); c.ubos=c.ubos.filter(o=>o.name);
